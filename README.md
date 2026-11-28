@@ -9,8 +9,6 @@ WebApp 3-Tier MVC per la gestione della dispensa digitale, pianificazione settim
 - **Front-End:** HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js
 - **Testing & Quality:** JUnit 5 (Category Partition), Mockito 5, JaCoCo, SonarQube Cloud, GitGuardian, Snyk
 
----
-
 ## Avvio Rapido per Sviluppatori (VS Code / IntelliJ)
 
 ### Prerequisiti minimi (unici 2 da installare)
@@ -26,3 +24,41 @@ WebApp 3-Tier MVC per la gestione della dispensa digitale, pianificazione settim
    git clone [https://github.com/InDispensabile-Team/C06.git](https://github.com/InDispensabile-Team/C06.git)
    cd C06
    git checkout develop
+   ```
+2. Crea il tuo file di configurazione locale (già escluso da Git):
+   ```bash
+   cp src/main/resources/config.properties.example src/main/resources/config.properties
+   ```
+   *(Su Windows PowerShell: `Copy-Item src\main\resources\config.properties.example src\main\resources\config.properties`). Di default usa H2 locale: non devi installare MySQL.*
+3. Verifica build e test:
+   - **Mac / Linux:** `./mvnw test`
+   - **Windows:** `.\mvnw.cmd test`
+
+### Avvio WebApp in Locale (porta 8080)
+- **Mac / Linux:** `./mvnw package cargo:run`
+- **Windows:** `.\mvnw.cmd package cargo:run`
+- Apri il browser su: `http://localhost:8080/indispensabile/`
+
+### Report Code Coverage (JaCoCo)
+Dopo ogni `./mvnw test` (o `.\mvnw.cmd test`), apri nel browser:
+`target/site/jacoco/index.html`
+
+## Workflow Git & Regole Team (Obbligatorie)
+- **`main`** è protetto: merge **solo tramite Pull Request** approvata dai PM con tutti i check verdi (GitHub Actions, SonarQube Cloud, GitGuardian, Snyk).
+- **`develop`** è il branch di integrazione quotidiana.
+- Per ogni funzionalità, stacca un branch da `develop`:
+  ```bash
+  git checkout develop
+  git pull origin develop
+  git checkout -b feature/<nome-modulo>
+  ```
+- **Sicurezza (Repo Pubblico):** non committare **MAI** `config.properties`, `.env`, password o API key.
+- **Prima di aprire una PR verso `develop`:**
+  1. Lancia `@qa-tester` per scrivere/aggiornare i test (Category Partition + Mockito) ed eseguire `./mvnw test`.
+  2. Lancia `@code-reviewer` per l'audit su `ODG_01`–`ODG_06` e convenzioni Java SonarQube.
+  3. Apri la Pull Request verso `develop`.
+
+## Documentazione e Agenti AI
+- Specifiche di prodotto (RAD, SDD, ODD in Markdown + PlantUML): `docs/Product/`
+- Gestione progetto, guida setup e tracking coverage: `docs/Management/`
+- Governance e sub-agenti Claude Code: `CLAUDE.md`, `.claude/rules/`, `.claude/agents/`
