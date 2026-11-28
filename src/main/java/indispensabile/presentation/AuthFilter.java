@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * Filtro RBAC: UserNonAutenticato (Guest) accede solo a /login, /register, /recover-password,
- * alla pagina di errore e alle risorse statiche. Ogni altra rotta richiede una sessione
+ * /reset-password (link di reset, RF_GPR_06), alla pagina di errore e alle risorse statiche. Ogni altra rotta richiede una sessione
  * esistente (mai creata dal filtro) con l'attributo {@link #SESSION_USER_ID}.
  * Rotte: docs/Product/1_RAD/Artifacts/NavigationalPath/md/NavigationalPath.md.
  */
@@ -33,11 +33,12 @@ public class AuthFilter implements Filter {
     public static final String LOGIN_PATH = "/login";
     public static final String REGISTER_PATH = "/register";
     public static final String RECOVER_PASSWORD_PATH = "/recover-password";
+    public static final String RESET_PASSWORD_PATH = "/reset-password";
     public static final String ERROR_PATH = "/error";
 
     /** Rotte pubbliche con corrispondenza esatta. */
     public static final Set<String> PUBLIC_PATHS =
-            Set.of(LOGIN_PATH, REGISTER_PATH, RECOVER_PASSWORD_PATH, ERROR_PATH);
+            Set.of(LOGIN_PATH, REGISTER_PATH, RECOVER_PASSWORD_PATH, RESET_PASSWORD_PATH, ERROR_PATH);
 
     /** Prefissi di risorse statiche pubbliche (corrispondenza per segmento intero). */
     public static final List<String> PUBLIC_STATIC_PREFIXES =
