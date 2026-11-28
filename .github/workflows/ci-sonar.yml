@@ -1,0 +1,43 @@
+name: CI Build, Test (JaCoCo) & SonarQube Cloud
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build-test-sonar:
+    name: Build Java 17, JUnit/JaCoCo & SonarQube
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Compile, Run Tests & Generate JaCoCo Report
+        run: ./mvnw -B verify
+
+      - name: SonarQube Cloud Analysis (Java Rules & Coverage)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.token="$SONAR_TOKEN"
+          else
+            echo "SONAR_TOKEN non ancora configurato nei GitHub Secrets: salto lo step SonarQube."
+          fi
