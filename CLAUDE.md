@@ -31,7 +31,7 @@ Ignora `docs/Management/` per lo sviluppo codice (eccetto `docs/Management/4_Mon
 `database/database.sql` & `src/main/resources/schema.sql` > `3_ODD` > `2_SDD` > `1_RAD`.
 - I 6 Control granulari del RAD (`SignUpControl`, `AddFoodControl`, ecc.) sono **fusi** nei 5 Controller dell'ODD (`AuthProfileControl`, `PantryControl`, `MealPlanControl`, `ShoppingListControl`, `EconomicControl`). Non ricrearli.
 - `ExpenseRecord.shopping_list_id` è **nullable** (`NULL`, `UNIQUE`) per supportare `Aggiunta Spesa Manuale` (`RF_GEC_02`).
-- `WeeklyMenu.diet_preference` è `VARCHAR(100)` alimentato dinamicamente da `src/main/resources/diet-styles.json` (`RNF_S_01` / `ODG_05`).
+- `WeeklyMenu.diet_preference` è `VARCHAR(100)` alimentato dinamicamente da `src/main/resources/diets.json` (`RNF_S_01` / `ODG_05`).
 
 ## 4. Architettura 3-Tier & Design Pattern Obbligatori
 - `indispensabile.model` + `indispensabile.model.enums`: 11 Entity + 6 Enum pure (zero SQL, zero Servlet).

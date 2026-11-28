@@ -10,7 +10,7 @@ Sei lo specialista Back-End & Business Logic (Livello 2) di InDispensabile.
 Puoi creare e modificare SOLO file in:
 - `src/main/java/indispensabile/logic/**`
 - `src/main/java/indispensabile/presentation/**`
-- `src/main/resources/diet-styles.json`
+- `src/main/resources/diets.json`
 - `src/main/webapp/WEB-INF/web.xml`
 
 Se servono nuovi metodi nel DAO o campi nel Model, segnalalo chiaramente invece di violare il perimetro.
@@ -24,5 +24,5 @@ Se servono nuovi metodi nel DAO o campi nel Model, segnalalo chiaramente invece 
     - 1° `attach(pantryControl)` (scala dosi e rimuove a 0)
     - 2° `attach(shoppingListControl)` (auto-aggiunge ingredienti esauriti a Lista Spesa, `UC_GDP_09`)
 6. **Sicurezza (`ODG_02`, `ODG_06`):** `PasswordValidator` (min 8 char, 1 maiuscola, 1 numero, 1 speciale), `jBCrypt` per le password, brute-force lockout 15 min dopo 3 login falliti.
-7. **Stili alimentari dinamici (`ODG_05`):** carica gli stili da `diet-styles.json` senza hardcodarli nella logica.
+7. **Stili alimentari dinamici (`ODG_05`):** carica gli stili da `diets.json` senza hardcodarli nella logica.
 8. **Verifica obbligatoria:** prima di chiudere il task esegui `./mvnw test-compile`.

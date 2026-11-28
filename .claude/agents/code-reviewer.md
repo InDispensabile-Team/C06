@@ -20,7 +20,7 @@ Sei il Code Reviewer (Livello 3, sola lettura) del progetto InDispensabile. NON 
 4. **Design Pattern (`ODG_05`):**
     - `AIPlanningFacade` gestisce `UC_GIA_03` con filtro allergeni e gestione asincrona (`ODG_03`).
     - Ordine Observer verificato: `PantryControl` registrato PRIMA di `ShoppingListControl`.
-    - Stili alimentari letti da `diet-styles.json`.
+    - Stili alimentari letti da `diets.json`.
 5. **Qualità & Testing (`ODD 1.8`):**
     - Naming rispettato (`camelCase` Java, `snake_case` DB), Javadoc `@pre`/`@post` presenti.
     - Presenti test JUnit 5 (Category Partition / Mockito) per il codice nuovo o modificato.
