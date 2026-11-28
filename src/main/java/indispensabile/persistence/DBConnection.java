@@ -13,6 +13,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Fabbrica di connessioni JDBC in modalita' duale H2 / MySQL.
@@ -25,6 +27,10 @@ import java.util.Properties;
  * Nessuna credenziale e' presente nel codice.
  *
  * <p>L'inizializzazione (schema.sql + seed.sql dal classpath) e' idempotente e thread-safe.
+ * Gli URL gia' inizializzati nella JVM sono memorizzati in una cache statica, cosi' gli script
+ * non vengono rieseguiti inutilmente sullo stesso URL (check-and-init sotto lock). Per i test
+ * esiste {@link #resetInitializationCache()}; la riesecuzione resta sicura perche' gli script
+ * usano IF NOT EXISTS / INSERT IGNORE.
  */
 public class DBConnection {
 
@@ -37,12 +43,12 @@ public class DBConnection {
             "jdbc:h2:file:./data/indispensabile;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;AUTO_SERVER=TRUE";
     private static final String DEFAULT_H2_USER = "sa";
     private static final Object INIT_LOCK = new Object();
+    private static final Set<String> INITIALIZED_URLS = ConcurrentHashMap.newKeySet();
 
     private final String url;
     private final String user;
     private final String password;
     private final boolean initOnStart;
-    private volatile boolean initialized;
 
     /**
      * Costruisce la connessione leggendo config.properties (classpath, poi file system) con
@@ -134,11 +140,11 @@ public class DBConnection {
     }
 
     private void initializeIfNeeded() {
-        if (!initOnStart || initialized) {
+        if (!initOnStart || INITIALIZED_URLS.contains(url)) {
             return;
         }
         synchronized (INIT_LOCK) {
-            if (initialized) {
+            if (INITIALIZED_URLS.contains(url)) {
                 return;
             }
             try (Connection c = getConnection(); Statement st = c.createStatement()) {
@@ -150,7 +156,19 @@ public class DBConnection {
             } catch (SQLException e) {
                 throw new DataAccessException("Inizializzazione del database fallita", e);
             }
-            initialized = true;
+            INITIALIZED_URLS.add(url);
+        }
+    }
+
+    /**
+     * Svuota la cache degli URL inizializzati (uso riservato ai test).
+     *
+     * @pre nessuna
+     * @post la prossima costruzione con init abilitato riesegue schema.sql e seed.sql (idempotenti)
+     */
+    static void resetInitializationCache() {
+        synchronized (INIT_LOCK) {
+            INITIALIZED_URLS.clear();
         }
     }
 
