@@ -1,0 +1,18 @@
+# Modalità database: "h2" (locale nella cartella del progetto) oppure "mysql"
+db.mode=h2
+
+# Configurazione H2 (default per il team su VS Code - nessuna installazione richiesta)
+db.h2.url=jdbc:h2:file:./data/indispensabile;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;AUTO_SERVER=TRUE
+db.h2.user=sa
+db.h2.password=
+
+# Configurazione MySQL 8 (opzionale per demo su server dedicato)
+db.mysql.url=jdbc:mysql://localhost:3306/indispensabile?useSSL=false&serverTimezone=UTC
+db.mysql.user=CHANGE_ME_DB_USER
+db.mysql.password=CHANGE_ME_DB_PASSWORD
+
+# Chiave cifratura AES locale (ODG_02) e API Motore IA (ODG_03)
+security.aes.key=CHANGE_ME_LOCAL_AES_KEY
+ai.api.provider=gemini
+ai.api.key=CHANGE_ME_AI_API_KEY
+ai.timeout.ms=25000
