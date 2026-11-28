@@ -1,53 +1,28 @@
-# InDispensabile
+# InDispensabile (Gruppo C06)
 
-📖 Indice
-​Descrizione del Progetto
-​Obiettivi di Business
-​Funzionalità Principali
-​Strumenti e Flusso di Lavoro
-​Deliverables di Progetto
-​Vincoli di Sviluppo e Organizzazione
+WebApp 3-Tier MVC per la gestione della dispensa digitale, pianificazione settimanale tramite IA anti-spreco, lista della spesa automatica e dashboard economica ("Salva-Euro").
 
-​🌍 Descrizione del Progetto
-​InDispensabile è un'applicazione intelligente promossa dal Ministero dell’Ambiente e della Sicurezza Energetica per supportare la gestione domestica delle risorse alimentari. Il progetto mira a promuovere la transizione ecologica e l'economia circolare in linea con l'Obiettivo 12 dell'Agenda 2030 dell'ONU, abbattendo le inefficienze che portano allo spreco di cibo (food waste) e fornendo alle famiglie uno strumento IT avanzato per stili di vita più sani e orientati al risparmio.
+## Stack Tecnico
+- **Java 17 (LTS)** + **Maven Wrapper** (`./mvnw` su Mac/Linux, `.\mvnw.cmd` su Windows — *non serve installare Maven*)
+- **Apache Tomcat 10.1** (`jakarta.servlet.*`) avviabile via Cargo plugin (*non serve installare Tomcat*)
+- **Database Dual-Mode:** **H2 in modalità MySQL** in locale (*zero installazione, file salvato in `data/`*) + **MySQL 8 InnoDB** (`database/database.sql`) per demo/produzione
+- **Front-End:** HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js
+- **Testing & Quality:** JUnit 5 (Category Partition), Mockito 5, JaCoCo, SonarQube Cloud, GitGuardian, Snyk
 
-​🎯 Obiettivi di Business
-​Il progetto si propone di abbattere la percentuale di rifiuti organici domestici trasformando le abitudini di consumo da passive a proattive, attraverso:
-​Il monitoraggio delle scadenze per prevenire il deperimento dei cibi.
-​La pianificazione di una spesa mirata ed economicamente efficiente.
-​L'adozione di diete personalizzate (alimentazione circolare) suggerendo pasti basati sulle priorità di consumo della dispensa.
+---
 
-​✨ Funzionalità Principali (Product Scope):
-​🔐 Autenticazione e Profilazione: Accesso sicuro e gestione del profilo utente.
-​📦 Gestione Dispensa: Inserimento rapido prodotti, tracciamento quantità e monitoraggio date di scadenza.
-​🛒 Pianificazione Acquisti: Gestione dinamica della lista della spesa.
-​💶 Tracciabilità Economica: Calcolo dei costi sostenuti e analisi dei trend di spesa.
-​🧠 Piani Alimentari IA: Generazione di piani alimentari intelligenti basati su stile di vita, preferenze e necessità di consumare prioritariamente cibi in scadenza.
-​🔄 Gestione Automatica Scorte: Scalo automatico degli ingredienti a pasto consumato e aggiornamento automatico della lista della spesa.
+## Avvio Rapido per Sviluppatori (VS Code / IntelliJ)
 
-​🛠 Strumenti e Flusso di Lavoro
-​Per garantire una collaborazione efficace e il rispetto delle tempistiche di consegna (Dicembre 2026 / Gennaio 2027), il team adotta i seguenti strumenti:
-​Controllo di Versione: GitHub (uso rigoroso di branch, pull request e code review).
-​Task Management: [Inserire link a Trello/Jira/Asana]
-​Comunicazione: [Inserire link a Slack/MS Teams/Discord]
+### Prerequisiti minimi (unici 2 da installare)
+1. **JDK 17 (LTS)** (es. Eclipse Temurin 17)
+2. **Estensioni VS Code:**
+   - *Extension Pack for Java*
+   - *SonarQube for IDE* (controllo in tempo reale di `camelCase`, bug e code smell)
+   - *Claude Code* (usa la piramide in `CLAUDE.md` e `.claude/`)
 
-​📦 Deliverables di Progetto
-​Il progetto prevede il rilascio di documentazione completa sia dal punto di vista gestionale che ingegneristico:
-​Project Management
-​Business Case, Project Charter, Team Contract, Project Scope Description, WBS, Organigramma (OBS), Matrice RAM/RACI, Diagramma di Gantt, Diagramma Reticolare, Project Budget, Risk Breakdown Structure, Status Reports e Presentazioni Finali. (Dettaglio di 2 WP specifici).
-​Ingegneria del Software (Prodotto)
-​RAD, SDD, ODD, Matrice di Tracciabilità, Test Case Specification, Test Incident Report, Test Summary Report, Manuale d’Uso e Manuale d'Installazione.
-
-​⚖️ Vincoli di Sviluppo e Organizzazione (Regole del Team)
-​Il lavoro di ingegneria del software è rigidamente strutturato per garantire un contributo equo da parte di ogni membro del team:
-​Analisi dei Requisiti:
-​2-4 Scenari per membro.
-​1 Use Case specifico per membro (inclusi oggetti boundary, control e entity).
-​1 Sequence Diagram ogni 2 membri.
-​Almeno 1 Activity Diagram e 1 Statechart Diagram ogni 2 membri.
-​System & Object Design:
-​Specifica dei design goals e trade-off (almeno due coppie).
-​Architettura generale del sistema.
-​Individuazione e implementazione di 2 Design Pattern.
-​Testing:
-​Esecuzione di Unit Testing tramite metodologia Category Partition per i casi d'uso assegnati a ciascun membro.
+### Setup Locale (3 comandi)
+1. Clona il repo e posizionati su `develop`:
+   ```bash
+   git clone [https://github.com/InDispensabile-Team/C06.git](https://github.com/InDispensabile-Team/C06.git)
+   cd C06
+   git checkout develop
