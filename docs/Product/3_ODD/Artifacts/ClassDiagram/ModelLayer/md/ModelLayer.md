@@ -1,28 +1,34 @@
 # ODD 2.2 - Domain Model Layer (`indispensabile.model`)
 
 ## Contesto per l'Agente di Sviluppo
-- **Progetto:** InDispensabile (WebApp Java/Jakarta Servlet).
+- **Progetto:** InDispensabile (WebApp Java 17 / Jakarta EE 10 Servlet).
 - **Package di destinazione:**
-  - `indispensabile.model` (11 classi Entity)
-  - `indispensabile.model.enums` (6 tipi enumerativi)
-- **Responsabilità:** Definisce le entità persistenti del dominio applicativo, i loro attributi incapsulati, i metodi di dominio e le relazioni strutturali mappate sullo schema relazionale MySQL.
+    - `indispensabile.model` (11 classi Entity)
+    - `indispensabile.model.enums` (6 tipi enumerativi)
+- **Responsabilità:** Definisce le entità persistenti del dominio applicativo, i loro attributi incapsulati, i metodi di dominio e le relazioni strutturali mappate sullo schema relazionale (`schema.sql` / `database.sql`). Nessun import `java.sql.*` o `jakarta.servlet.*`.
 
 ## Vincoli Architetturali e Note Implementative
 1. **Information Hiding e Sicurezza (`ODG_02`):**
-   - Tutti gli attributi devono essere `private`.
-   - `User.setPassword()` e `User.verifyPassword()` gestiscono l'hashing/verifica sicura tramite `jBCrypt` (o `javax.crypto` per eventuali dati sensibili cifrati in conformità al GDPR).
-2. **Design by Contract e Validazione (`ODG_06`):**
-   - Validare le pre-condizioni nei setter e nei metodi di dominio sollevando `IllegalArgumentException` o `IllegalStateException` (es. `quantity > 0` su `PantryItem`, `quantityToBuy > 0` su `ShoppingListItem`, `requiredQuantity > 0` su `RecipeIngredient`, `amount >= 0` su `ExpenseRecord`).
-   - Documentare classi e metodi pubblici tramite Javadoc (`@param`, `@return`, `@throws`) e tag contrattuali (`@pre`, `@post`, `@invariant`).
-3. **Coerenza con il Dominio:**
-   - Un `WeeklyMenu` contiene esattamente 14 `Meal` (7 giorni × pranzo/cena).
-   - `PantryItem.isExpiringWithin24Hours()` verifica la soglia di notifica scadenza (<= 24 ore).
+    - Tutti gli attributi devono essere `private`.
+    - `User.setPassword(String rawPassword)` e `User.verifyPassword(String rawPassword)` gestiscono l'hashing/verifica sicura tramite `jBCrypt`. `User.setPasswordHash(String hashedPassword)` consente al DAO di valorizzare l'hash letto dal DB senza eseguire un doppio hashing.
+    - `User` espone inoltre gli attributi persistenti di supporto a profilazione, protezione brute-force (`>= 3` tentativi errati -> blocco 15 minuti), onboarding (`ODG_04` / `RNF_U_02`) e recupero password (`RF_GPR_06`): `dietPreference`, `temporaryExclusions`, `failedLoginAttempts`, `lockoutUntil`, `onboardingCompleted`, `resetToken`, `resetTokenExpiry`.
+2. **Estendibilità Stili Alimentari (`ODG_05` / `RNF_S_01`):**
+    - `dietPreference` in `User` e `WeeklyMenu` è di tipo `String` (alimentato dinamicamente da `src/main/resources/diets.json` senza ricompilazione), mentre l'enum `DietType` definisce l'insieme dei 6 valori predefiniti.
+3. **Design by Contract e Validazione (`ODG_06`):**
+    - Validare le pre-condizioni nei setter e nei metodi di dominio sollevando `IllegalArgumentException` o `IllegalStateException`:
+        - `PantryItem.quantity >= 0` (il valore `0` è ammesso a livello Entity/DB come stato transitorio al consumo del pasto prima della rimozione automatica via Observer; `PantryControl` impone `quantity > 0` in fase di inserimento utente).
+        - `ShoppingListItem.quantityToBuy > 0`, `RecipeIngredient.requiredQuantity > 0`, `ExpenseRecord.amount >= 0`.
+    - `ExpenseRecord.shoppingListId` è `Integer` (nullable) per supportare sia il checkout della lista spesa sia la spesa manuale (`RF_GEC_02`).
+    - Documentare classi e metodi pubblici tramite Javadoc (`@param`, `@return`, `@throws`) e tag contrattuali (`@pre`, `@post`, `@invariant`).
+4. **Coerenza con il Dominio:**
+    - Un `WeeklyMenu` contiene esattamente 14 `Meal` (7 giorni × pranzo/cena).
+    - `PantryItem.isExpiringWithin24Hours()` verifica la soglia di notifica scadenza (`<= 24` ore).
 
 ## Diagramma PlantUML
 
 ```plantuml
 @startuml
-title ODD 2.3: Class Diagram - Domain Model Layer (indispensabile.model)
+title ODD 2.2: Class Diagram - Domain Model Layer (indispensabile.model)
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -93,11 +99,23 @@ package "indispensabile.model" {
         - username: String
         - email: String
         - password: String
+        - dietPreference: String
+        - temporaryExclusions: String
+        - failedLoginAttempts: int
+        - lockoutUntil: LocalDateTime
+        - onboardingCompleted: boolean
+        - resetToken: String
+        - resetTokenExpiry: LocalDateTime
         + getId(): int
         + getUsername(): String
         + getEmail(): String
-        + setPassword(password: String): void
+        + setPassword(rawPassword: String): void
+        + setPasswordHash(hashedPassword: String): void
         + verifyPassword(rawPassword: String): boolean
+        + getDietPreference(): String
+        + setDietPreference(dietPreference: String): void
+        + isOnboardingCompleted(): boolean
+        + setOnboardingCompleted(completed: boolean): void
     }
 
     class Allergen <<Entity>> {
@@ -120,10 +138,13 @@ package "indispensabile.model" {
         - id: int
         - date: LocalDate
         - amount: double
+        - shoppingListId: Integer
         + getId(): int
         + getDate(): LocalDate
         + getAmount(): double
         + setAmount(amount: double): void
+        + getShoppingListId(): Integer
+        + setShoppingListId(shoppingListId: Integer): void
     }
 
     class ShoppingList <<Entity>> {
@@ -166,11 +187,12 @@ package "indispensabile.model" {
         - id: int
         - startDate: LocalDate
         - endDate: LocalDate
-        - dietPreference: DietType
+        - dietPreference: String
         + getId(): int
         + getStartDate(): LocalDate
         + getEndDate(): LocalDate
-        + getDietPreference(): DietType
+        + getDietPreference(): String
+        + setDietPreference(dietPreference: String): void
     }
 
     class Meal <<Entity>> {

@@ -1,9 +1,9 @@
 # ODD 2.1 - Logic Layer (`indispensabile.logic`)
 
 ## Contesto per l'Agente di Sviluppo
-- **Progetto:** InDispensabile (WebApp Java/Jakarta Servlet su Apache Tomcat, architettura 3-Tier + MVC).
-- **Package di destinazione:** `indispensabile.logic`
-- **Responsabilità:** Gestisce la logica applicativa (Controller), il servizio di integrazione con il motore IA (`AIEngine`) e l'orchestrazione tramite i Design Pattern GoF **Observer** e **Facade**.
+- **Progetto:** InDispensabile (WebApp Java 17 / Jakarta Servlet su Apache Tomcat, architettura 3-Tier + MVC).
+- **Package di destinazione:** `indispensabile.logic` (con sottopackage `exception/` e `validator/`).
+- **Responsabilità:** Gestisce la logica applicativa (Controller), il servizio di integrazione con il motore IA (`AIEngine`) e l'orchestrazione tramite i Design Pattern GoF **Observer** e **Facade**. Nessun import `jakarta.servlet.*` e nessuna query SQL in questo package.
 
 ## Vincoli Architetturali e Note Implementative
 1. **Design Pattern Observer (Modello Push):**
@@ -12,10 +12,15 @@
    - `PantryControl` e `ShoppingListControl` implementano `Observer`.
    - **Ordine di registrazione obbligatorio:** all'avvio, registrare tramite `attach()` **prima** `PantryControl` e **poi** `ShoppingListControl`, in modo che la decurtazione delle giacenze su DB avvenga prima del controllo degli ingredienti esauriti (`UC_GDP_09`).
 2. **Design Pattern Facade:**
-   - `AIPlanningFacade` espone un'interfaccia unificata per `MealPlanControl` orchestrando `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` (`ODG_05`).
+   - `AIPlanningFacade` espone un'interfaccia unificata per `MealPlanControl` orchestrando `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` (`ODG_05`), includendo verifica anti-allergeni sui piatti restituiti da `AIEngine` con retry automatico.
 3. **Prestazioni e Sicurezza:**
    - Le invocazioni ad `AIEngine` devono essere gestite in modo asincrono (tempo massimo < 30 secondi, `ODG_03`) utilizzando strutture dati efficienti (`HashMap`) per il matching degli ingredienti.
-   - `AuthProfileControl` traccia i tentativi di accesso falliti per bloccare l'account per 15 minuti dopo 3 errori consecutivi (`ODG_02`) e valida i vincoli di robustezza password (`ODG_06`).
+   - `AuthProfileControl` traccia i tentativi di accesso falliti per bloccare l'account per 15 minuti al raggiungimento di 3 errori consecutivi (`>= 3`, `ODG_02`) e valida i vincoli di robustezza password tramite `PasswordValidator` (`ODG_06`).
+4. **Regole Riconciliate Vincolanti:**
+   - **Stili alimentari dinamici (`ODG_05` / `RNF_S_01`):** `AuthProfileControl.getDietaryProfile(int)` restituisce `String` e `AIEngine.generateWeeklyMenu(...)` accetta `diet: String` (valori caricati da `src/main/resources/diets.json`, con `DietType` come insieme dei valori predefiniti).
+   - **Spese manuali (`RF_GEC_02`):** `EconomicControl.recordExpense(int userId, double amount, Integer listId)` accetta `listId` nullable (`Integer`); passare `null` per spese non associate a una `ShoppingList`.
+   - **Quantità in dispensa:** `PantryControl` valida `quantity > 0` in ingresso (`addPantryItem` / `updateItemQuantity`), mentre l'Entity `PantryItem` e il DB ammettono `>= 0` come stato transitorio prima della rimozione automatica via Observer.
+   - **Eccezioni di dominio e validatori:** `ValidationException`, `AuthenticationException`, `AccountLockedException`, `DataAccessException` in `indispensabile.logic.exception`; `PasswordValidator` e `DateValidator` in `indispensabile.logic.validator`.
 
 ## Diagramma PlantUML
 
@@ -67,7 +72,7 @@ package "indispensabile.logic" {
         + registerUser(username: String, email: String, password: String): User
         + login(email: String, password: String): User
         + logout(userId: int): void
-        + getDietaryProfile(userId: int): DietType
+        + getDietaryProfile(userId: int): String
         + getUserAllergens(userId: int): List<Allergen>
         + setExclusions(userId: int, allergens: List<Allergen>): void
     }
@@ -96,7 +101,7 @@ package "indispensabile.logic" {
 
     class EconomicControl <<Control>> {
         - economicDAO: InDispensabileDAO
-        + recordExpense(userId: int, amount: double, listId: int): ExpenseRecord
+        + recordExpense(userId: int, amount: double, listId: Integer): ExpenseRecord
         + updateExpense(recordId: int, amount: double): void
         + calculateTotalSpent(userId: int): double
         + calculateMonthlyAverage(userId: int): double
@@ -105,7 +110,7 @@ package "indispensabile.logic" {
     }
 
     class AIEngine <<Service>> {
-        + generateWeeklyMenu(expiringItems: List<PantryItem>, diet: DietType, allergens: List<Allergen>): WeeklyMenu
+        + generateWeeklyMenu(expiringItems: List<PantryItem>, diet: String, allergens: List<Allergen>): WeeklyMenu
         + suggestMealsFromExpiring(expiringItems: List<PantryItem>, allergens: List<Allergen>): List<Meal>
     }
 

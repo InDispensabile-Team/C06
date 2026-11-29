@@ -1,25 +1,30 @@
 # ODD 2.3 - Persistence Layer (`indispensabile.persistence`)
 
 ## Contesto per l'Agente di Sviluppo
-- **Progetto:** InDispensabile (WebApp Java/Jakarta Servlet + MySQL InnoDB via JDBC).
+- **Progetto:** InDispensabile (WebApp Java 17 / Jakarta Servlet + H2 in modalità MySQL / MySQL 8 InnoDB via JDBC).
 - **Package di destinazione:** `indispensabile.persistence`
-- **Responsabilità:** Centralizza tutte le operazioni CRUD verso il database relazionale MySQL tramite il pattern Data Access Object (`InDispensabileDAO`), disaccoppiando completamente i Controller dai dettagli SQL.
+- **Responsabilità:** Centralizza tutte le operazioni CRUD verso il database relazionale tramite il pattern Data Access Object (`InDispensabileDAO`) e la gestione delle connessioni (`DBConnection`), disaccoppiando completamente i Controller dai dettagli SQL.
 
 ## Vincoli Architetturali e Note Implementative
 1. **Integrità Transazionale ACID (`ODG_01`):**
-   - Le operazioni di scrittura multiple (es. checkout della lista della spesa, decurtazione ingredienti al consumo del pasto, salvataggio `WeeklyMenu` + `Meal` + `RecipeIngredient`) devono disabilitare `autoCommit` ed eseguire `commitTransaction()` o `rollbackTransaction()` espliciti nei blocchi `catch`.
+   - Le operazioni di scrittura multiple (es. registrazione utente + creazione `Balance`, checkout della lista della spesa, decurtazione ingredienti al consumo del pasto, salvataggio `WeeklyMenu` + `Meal` + `RecipeIngredient`) devono disabilitare `autoCommit` ed eseguire `commitTransaction()` o `rollbackTransaction()` espliciti nei blocchi `catch`.
    - Rilasciare sempre le risorse JDBC (`ResultSet`, `PreparedStatement`, `Connection`) nel blocco `finally` (o con `try-with-resources`).
-   - Incapsulare le `SQLException` a basso livello in eccezioni di dominio dedicate da propagare ai Controller.
+   - Incapsulare ogni `SQLException` a basso livello nell'eccezione di dominio `indispensabile.logic.exception.DataAccessException` propagata ai Controller.
 2. **Prevenzione SQL Injection (`ODG_02`):**
-   - Utilizzare **esclusivamente** `java.sql.PreparedStatement` con parametri bindati; è vietata la concatenazione di stringhe nelle query SQL.
-3. **Mapping Schema SQL:**
-   - Le colonne del database MySQL (`database.sql`) adottano la convenzione `snake_case` (es. `expiration_date`, `total_spent`, `quantity_to_buy`, `required_quantity`, `is_consumed`), mentre gli attributi Java delle Entity adottano `camelCase`.
+   - Utilizzare **esclusivamente** `java.sql.PreparedStatement` con parametri bindati (`?`); è vietato l'uso di `java.sql.Statement` e la concatenazione di stringhe nelle query SQL.
+3. **Mapping Schema SQL e Precisione Monetaria:**
+   - Le colonne del database (`schema.sql` / `database.sql`) adottano la convenzione `snake_case` (es. `expiration_date`, `total_spent`, `quantity_to_buy`, `required_quantity`, `is_consumed`, `shopping_list_id`), mentre gli attributi Java delle Entity adottano `camelCase`. Racchiudere sempre la tabella `` `user` `` tra backtick per compatibilità H2/MySQL.
+   - Gli importi monetari memorizzati come `DECIMAL(10,2)` sul DB (`Balance.total_spent`, `ShoppingList.total_spent`, `ExpenseRecord.amount`) sono letti e scritti da `InDispensabileDAO` mediante `java.math.BigDecimal` con arrotondamento a 2 cifre decimali (`RoundingMode.HALF_UP`) nella conversione verso/da `double` del Model.
+   - `ExpenseRecord.shopping_list_id` è nullable: usare `setNull(idx, Types.INTEGER)` quando `shoppingListId == null` (spese manuali `RF_GEC_02`).
+4. **Inizializzazione Dual-Mode (`DBConnection`):**
+   - In modalità **H2 locale** (default quando `config.properties` manca o punta a H2), esegue in modo idempotente `schema.sql` e `seed.sql` all'avvio.
+   - In modalità **MySQL 8** (produzione/demo), non esegue auto-init salvo esplicito flag `db.init=true`.
 
 ## Diagramma PlantUML
 
 ```plantuml
 @startuml
-title ODD 2.2: Class Diagram - Persistence Layer (indispensabile.persistence)
+title ODD 2.3: Class Diagram - Persistence Layer (indispensabile.persistence)
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam defaultFontName Arial

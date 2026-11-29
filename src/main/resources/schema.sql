@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS `user` (
     temporary_exclusions TEXT NULL,
     failed_login_attempts INT NOT NULL DEFAULT 0,
     lockout_until TIMESTAMP NULL,
+    reset_token VARCHAR(255) NULL,
+    reset_token_expiry TIMESTAMP NULL,
     onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE
     );
 
