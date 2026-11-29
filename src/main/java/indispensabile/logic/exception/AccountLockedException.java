@@ -2,6 +2,7 @@ package indispensabile.logic.exception;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 /**
  * Account temporaneamente bloccato per brute-force (ODG_02).
@@ -48,9 +49,11 @@ public class AccountLockedException extends RuntimeException {
      * @return tempo residuo di blocco rispetto a now (zero se scaduto)
      */
     public Duration getRemaining(LocalDateTime now) {
-        Duration d = Duration.between(now, lockoutUntil);
+        ZoneId zone = ZoneId.systemDefault();
+        Duration d = Duration.between(now.atZone(zone), lockoutUntil.atZone(zone));
         return d.isNegative() ? Duration.ZERO : d;
     }
+
 
     /**
      * @pre nessuna
