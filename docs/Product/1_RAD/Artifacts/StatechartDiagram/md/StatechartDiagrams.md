@@ -1,4 +1,4 @@
-# RAD 3.4.6 - Statechart Diagrams (`SCD_GDP`, `SCD_GIA`, `SCD_GLS`)
+# RAD 3.4.4.2 - StateChart Diagrams (`SCD_GDP`, `SCD_GIA`, `SCD_GLS`)
 
 ## Contesto per gli Agenti di Sviluppo e Testing
 - **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Comportamentale a Stati (`SCD_GDP_ProdottoInDispensa`, `SCD_GIA_PianoAlimentare`, `SCD_GLS_ProdottoAcquistato`).
@@ -12,10 +12,10 @@
    - Sia `Prodotto Scaduto` (raggiunto quando `dataAttuale > dataScadenza`) sia `Prodotto Terminato` hanno la transizione finale `RimuoviProdotto() / aggiungiAllaListaDellaSpesa()`: rimuovere il record da `PantryItem` (`deletePantryItem`) e assicurarsi che l'alimento venga aggiunto alla `ShoppingList` attiva (`ShoppingListControl`).
 2. **`SCD_GIA_PianoAlimentare` (`Meal` nel `WeeklyMenu`):**
    - Modella il ciclo di vita del singolo pasto (`Meal`): `Pianificato` → `InPreparazione` → `Consumato`.
-   - Sul database (`database.sql` / `ODD 2.3`), `Meal` persiste lo stato tramite `is_consumed BOOLEAN` (`false` = `Pianificato`, `true` = `Consumato`), mentre `InPreparazione` rappresenta lo stato transitorio lato sessione/UI durante l'apertura del popup di riepilogo e rettifica dosi (`ConsumedForm`, con possibilità di tornare a `Pianificato` tramite `annullaOperazione()`).
+   - Sul database (`database.sql` / `ODD 2.2`), `Meal` persiste lo stato tramite `is_consumed BOOLEAN` (`false` = `Pianificato`, `true` = `Consumato`), mentre `InPreparazione` rappresenta lo stato transitorio lato sessione/UI durante l'apertura del popup di riepilogo e rettifica dosi (`ConsumedForm`, con possibilità di tornare a `Pianificato` tramite `annullaOperazione()`).
    - La transizione di uscita `aggiornaListadellaSpesa() [quantità == 0]` è condizionale all'esaurimento di almeno un ingrediente ed è gestita dal 2° Observer (`ShoppingListControl`).
 3. **`SCD_GLS_ProdottoAcquistato` (`ShoppingListItem` durante il Checkout):**
-   - Modella il trasferimento durante `UC_GLS_05`: `Prodotto acquistato` (`isBought = true`) → `Prodotto in trasferimento` (form inserimento quantità/scadenza) → `Prodotto in Dispensa` (creazione/aggiornamento `PantryItem` se `[dataAttuale < dataScadenza]`).
+   - Modella il trasferimento durante `UC_GLS_06`: `Prodotto acquistato` (`isBought = true`) → `Prodotto in trasferimento` (form inserimento quantità/scadenza) → `Prodotto in Dispensa` (creazione/aggiornamento `PantryItem` se `[dataAttuale < dataScadenza]`).
    - Al termine del checkout: se tutti i prodotti della lista sono stati trasferiti, eseguire `svuotaLista()` (impostando `ShoppingList.status = COMPLETED`); in caso di acquisto parziale, eseguire `aggiornaLista(prodotto)` rimuovendo solo i prodotti trasferiti dalla lista attiva.
 
 ---

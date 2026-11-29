@@ -1,8 +1,8 @@
-# RAD 3.4.4 - Sequence Diagram `SD_GIA_04`: Registrazione Consumo Pasto
+# RAD 3.4.4.1 - Sequence Diagram `SD_GIA_01`: Registrazione Consumo Pasto
 
 ## Contesto per gli Agenti di Sviluppo e Testing
-- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Dinamico (`SD_GIA_04`).
-- **Caso d'uso e Scenario collegati:** `UC_GIA_04`, `SC_GIA_04`, `UC_GDP_02`, `UC_GDP_06`, `UC_GDP_07`, `UC_GDP_09`.
+- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Dinamico (`SD_GIA_01`).
+- **Caso d'uso e Scenario collegati:** `UC_GIA_02`, `SC_GIA_07`, `RF_GIA_04`, `RF_GDP_02`, `RF_GDP_06`, `RF_GDP_07`, `RF_GDP_09`.
 - **Descrizione RAD:** Il diagramma illustra la sequenza di operazioni per registrare un pasto come consumato. L'utente autenticato preme `ConsumedButton`, che istanzia `ConsumedControl` e apre `ConsumedForm` affinché l'utente verifichi/rettifichi le dosi e confermi il consumo; le modifiche vengono gestite dal controller e propagate a dispensa e lista della spesa.
 
 ---
@@ -13,7 +13,7 @@
 | Partecipante RAD | Tipo | Implementazione Definitiva ODD |
 | :--- | :--- | :--- |
 | `ConsumedButton` | Boundary | Pulsante `"Cucinato"` / `"Consumato"` in `AIPlanningGUI` |
-| `ConsumedForm` | Boundary | Modale di riepilogo e rettifica ingredienti (`UC_GDP_06`, `UC_GDP_07`) con pulsanti `"Conferma Consumo"` e `"Annulla"` |
+| `ConsumedForm` | Boundary | Modale di riepilogo e rettifica ingredienti (`RF_GDP_06`, `RF_GDP_07`) con pulsanti `"Conferma Consumo"` e `"Annulla"` |
 | `AcknowledgmentConsumed` *(nel diagramma: `acknowledgeConsumed`)* | Boundary | Toast/Modale di conferma sincronizzazione in `AIPlanningGUI` |
 | `ConsumedControl` | Control | `MealPlanControl` (`ConcreteSubject` del pattern **Observer - Push Model**) |
 | `PantryItem` | Entity | Gestito da `PantryControl.update(meal)` (**1° Observer registrato**) → `deductQuantities(meal)` → `InDispensabileDAO` |
@@ -27,11 +27,11 @@
 
 ---
 
-## Diagramma PlantUML (`SD_GIA_04`)
+## Diagramma PlantUML (`SD_GIA_01`)
 
 ```plantuml
 @startuml
-title SD_GIA_04: Registrazione Consumo Pasto
+title SD_GIA_01: Registrazione Consumo Pasto
 skinparam shadowing false
 skinparam defaultFontName Arial
 

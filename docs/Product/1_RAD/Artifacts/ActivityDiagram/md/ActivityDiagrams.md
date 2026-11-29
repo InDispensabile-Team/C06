@@ -1,13 +1,13 @@
-# RAD 3.4.5 - Activity Diagrams (`AD_GDP_01`, `AD_GIA_02`, `AD_GLS_01`)
+# RAD 3.4.4.3 - Activity Diagrams (`AD_GLS_01`, `AD_GIA_02`, `AD_GDP_03`)
 
 ## Contesto per gli Agenti di Sviluppo e Testing
-- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Comportamentale (Activity Diagrams: `AD_GDP_01_Dispensa`, `AD_GIA_02_RegistrazioneConsumoPasto`, `AD_GLS_01_ListaSpesa`).
+- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Comportamentale (Activity Diagrams: `AD_GDP_03_Dispensa`, `AD_GIA_02_RegistrazioneConsumoPasto`, `AD_GLS_01_ListaSpesa`).
 - **Scopo del file:** Definire i flussi operativi end-to-end (ramificazioni decisionali, cicli utente, percorsi di errore e messaggi di notifica) per guidare l'implementazione dei Controller (`indispensabile.logic`), delle Servlet/JSP o API front-end e dei test di integrazione/E2E.
 
 ---
 
 ## Messaggi UI Esatti e Vincoli di Flusso Estratti
-1. **`AD_GDP_01` (Gestione Dispensa):**
+1. **`AD_GDP_03` (Gestione Dispensa):**
    - Errore validazione in aggiunta/modifica: `"Dati inseriti invalidi, riprovare"` (annulla l'operazione senza modificare il database e riporta alla pagina Dispensa).
    - Tutte e tre le operazioni (`Aggiungi prodotto`, `Modifica prodotto`, `Elimina prodotto`) mostrano un avviso di completata operazione in caso di successo; alla chiusura dell'avviso l'utente viene riportato alla pagina della Dispensa aggiornata.
    - Nota implementativa: in `Modifica prodotto` il form espone `Nome`, `Data di scadenza` e `Quantità` (allineare `PantryControl` e `InDispensabileDAO.updatePantryItem()` affinché supportino l'aggiornamento completo dei campi del `PantryItem`).
@@ -16,19 +16,19 @@
    - Errore connessione/verifica DB: rollback completo della transazione (`RNF_R_01` / `ODG_01`) e messaggio `"Errore di aggiornamento dispensa: riprovare."`.
    - Controllo post-decurtazione: se `quantità == 0` (implementare difensivamente `<= 0`), aggiunge automaticamente il prodotto alla Lista della Spesa tramite il 2° Observer (`ShoppingListControl`).
 3. **`AD_GLS_01` (Gestione Lista della Spesa):**
-   - Controllo iniziale su `ListSize`: se `ListSize == 0`, mostra avviso `"lista vuota"` (allineato a `"La tua lista è vuota."` in `UC_GLS_01`) e consente comunque di scegliere `"Aggiungere prodotto"` oppure uscire.
+   - Controllo iniziale su `ListSize`: se `ListSize == 0`, mostra avviso `"lista vuota"` (allineato a `"La tua lista è vuota."` in `UC_GLS_04`) e consente comunque di scegliere `"Aggiungere prodotto"` oppure uscire.
    - Se `ListSize > 0`, consente `"Rimuovi prodotti"`, `"Aggiungere prodotto"` o `"esci"`.
    - Dopo ogni aggiornamento della lista (`Aggiornare dati lista`), il flusso supporta la continuazione ciclica (`Continua operazione` → ricontrolla stato lista su DB).
 
 ---
 
-## 1. `AD_GDP_01` — Gestione Dispensa (`AD_GDP_01_Dispensa`)
+## 1. `AD_GDP_03` — Gestione Dispensa (`AD_GDP_03_Dispensa`)
 - **Mapping ODD:** `PantryGUI` ↔ `PantryControl` (`addPantryItem`, `updateItemQuantity`/update item, `removeDepletedItem`) ↔ `InDispensabileDAO`.
-- **Casi d'uso / Scenari collegati:** `UC_GDP_01`, `UC_GDP_03`, `UC_GDP_04`, `SC_GDP_04`, `SC_GDP_05`.
+- **Casi d'uso / Scenari collegati:** `UC_GDP_03`, `RF_GDP_01`, `RF_GDP_03`, `RF_GDP_04`, `SC_GDP_02`, `SC_GDP_03`.
 
 ```plantuml
 @startuml
-title AD_GDP_01: Gestione Dispensa
+title AD_GDP_03: Gestione Dispensa
 skinparam shadowing false
 skinparam defaultFontName Arial
 
@@ -84,7 +84,7 @@ stop
 
 ## 2. `AD_GIA_02` — Registrazione Consumo Pasto (`AD_GIA_02_RegistrazioneConsumoPasto`)
 - **Mapping ODD:** `AIPlanningGUI` ↔ `MealPlanControl` (`ConcreteSubject`) → **Observer (Push)**: `PantryControl` (1°) → `ShoppingListControl` (2°) ↔ `InDispensabileDAO` (transazione ACID).
-- **Casi d'uso / Scenari / Sequence collegati:** `UC_GIA_04`, `SC_GIA_04`, `SD_GIA_04`, `UC_GDP_02`, `UC_GDP_06`, `UC_GDP_07`, `UC_GDP_09`.
+- **Casi d'uso / Scenari / Sequence collegati:** `UC_GIA_02`, `SC_GIA_07`, `SD_GIA_01`, `RF_GDP_02`, `RF_GDP_06`, `RF_GDP_07`, `RF_GDP_08`, `RF_GDP_09`.
 
 ```plantuml
 @startuml
@@ -138,7 +138,7 @@ endif
 
 ## 3. `AD_GLS_01` — Gestione Lista della Spesa (`AD_GLS_01_ListaSpesa`)
 - **Mapping ODD:** `ShoppingListGUI` ↔ `ShoppingListControl` (`getActiveShoppingList`, `addItem`, `removeItem`) ↔ `InDispensabileDAO`.
-- **Casi d'uso / Scenari / Sequence collegati:** `UC_GLS_01`, `UC_GLS_03`, `UC_GLS_04`, `SC_GLS_03`, `SC_GLS_04`, `SD_GLS_03`.
+- **Casi d'uso / Scenari / Sequence collegati:** `UC_GLS_04`, `UC_GLS_05`, `RF_GLS_01`–`04`, `SC_GLS_09`, `SC_GLS_10`, `SD_GLS_02`.
 
 ```plantuml
 @startuml

@@ -1,12 +1,12 @@
 # Contesto Locale — Logic Layer (`indispensabile.logic`)
 - Fonte di verità: `docs/Product/3_ODD/Artifacts/` (Logic Layer, Facade Pattern, Observer Pattern).
 - I 5 Controller principali sono: `AuthProfileControl`, `PantryControl`, `MealPlanControl`, `ShoppingListControl`, `EconomicControl`.
-- **Facade:** `AIPlanningFacade` coordina `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` per `UC_GIA_03`. Implementare verifica anti-allergeni sui piatti restituiti da `AIEngine` con retry automatico se rilevato un allergene utente.
-- **Observer (Push):** `Subject` (astratta) + `Observer` (interfaccia con `update(Meal meal)`). `MealPlanControl` estende `Subject`; registrare SEMPRE `PantryControl` per 1° e `ShoppingListControl` per 2°.
+- **Facade:** `AIPlanningFacade` coordina `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` per `UC_GIA_01` (`RF_GIA_03`). Implementare verifica anti-allergeni sui piatti restituiti da `AIEngine` con retry automatico se rilevato un allergene utente.
+- **Observer (Push):** `Subject` (astratta) + `Observer` (interfaccia con `update(Meal meal)`). `MealPlanControl` estende `Subject` per `UC_GIA_02` (`RF_GIA_04`); registrare SEMPRE `PantryControl` per 1° e `ShoppingListControl` per 2°.
 - Validatori dedicati in `validator/` (`PasswordValidator`, `DateValidator`) ed eccezioni di dominio in `exception/` (`ValidationException`, `AuthenticationException`, `AccountLockedException`, `DataAccessException`).
 - **Regole riconciliate vincolanti:**
-    - `dietPreference` è `String` (caricato dinamicamente da `src/main/resources/diets.json`, usando `DietType` come insieme dei valori predefiniti per `ODG_05` / `RNF_S_01`).
-    - `EconomicControl.recordExpense(int userId, double amount, Integer listId)` accetta `listId` nullable (`Integer`) per supportare le spese manuali (`RF_GEC_02`).
-    - `PantryControl` valida `quantity > 0` in ingresso; l'Entity `PantryItem` consente `>= 0` come stato transitorio prima della rimozione automatica via Observer.
-    - Protezione Brute Force in `AuthProfileControl`: blocco di 15 minuti al raggiungimento di 3 tentativi errati consecutivi (`>= 3`, `ODG_02`).
+  - `dietPreference` è `String` (caricato dinamicamente da `src/main/resources/diets.json`, usando `DietType` come insieme dei valori predefiniti per `ODG_05` / `RNF_S_01`).
+  - `EconomicControl.recordExpense(int userId, double amount, Integer listId)` accetta `listId` nullable (`Integer`) per supportare le spese manuali (`RF_GEC_02`).
+  - `PantryControl` valida `quantity > 0` in ingresso; l'Entity `PantryItem` consente `>= 0` come stato transitorio prima della rimozione automatica via Observer.
+  - Protezione Brute Force in `AuthProfileControl`: blocco di 15 minuti al raggiungimento di 3 tentativi errati consecutivi (`>= 3`, `ODG_02`).
 - **Vietato** importare `jakarta.servlet.*` o scrivere query SQL in questo package.

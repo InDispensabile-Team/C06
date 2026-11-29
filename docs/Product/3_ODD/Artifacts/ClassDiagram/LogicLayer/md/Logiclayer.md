@@ -8,11 +8,11 @@
 ## Vincoli Architetturali e Note Implementative
 1. **Design Pattern Observer (Modello Push):**
    - `Subject` è una classe astratta che mantiene `List<Observer>` e implementa `attach`, `detach`, `notifyObservers`.
-   - `MealPlanControl` estende `Subject` (`ConcreteSubject`) e, al consumo di un pasto (`UC_GIA_04`), invoca `notifyObservers(meal)`.
+   - `MealPlanControl` estende `Subject` (`ConcreteSubject`) e, al consumo di un pasto (`UC_GIA_02` / `RF_GIA_04`), invoca `notifyObservers(meal)`.
    - `PantryControl` e `ShoppingListControl` implementano `Observer`.
-   - **Ordine di registrazione obbligatorio:** all'avvio, registrare tramite `attach()` **prima** `PantryControl` e **poi** `ShoppingListControl`, in modo che la decurtazione delle giacenze su DB avvenga prima del controllo degli ingredienti esauriti (`UC_GDP_09`).
+   - **Ordine di registrazione obbligatorio:** all'avvio, registrare tramite `attach()` **prima** `PantryControl` e **poi** `ShoppingListControl`, in modo che la decurtazione delle giacenze su DB (`RF_GDP_02`/`RF_GDP_08`) avvenga prima del controllo degli ingredienti esauriti (`RF_GDP_09`).
 2. **Design Pattern Facade:**
-   - `AIPlanningFacade` espone un'interfaccia unificata per `MealPlanControl` orchestrando `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` (`ODG_05`), includendo verifica anti-allergeni sui piatti restituiti da `AIEngine` con retry automatico.
+   - `AIPlanningFacade` espone un'interfaccia unificata per `MealPlanControl` orchestrando `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` per `UC_GIA_01` (`RF_GIA_03`, `ODG_05`), includendo verifica anti-allergeni sui piatti restituiti da `AIEngine` con retry automatico.
 3. **Prestazioni e Sicurezza:**
    - Le invocazioni ad `AIEngine` devono essere gestite in modo asincrono (tempo massimo < 30 secondi, `ODG_03`) utilizzando strutture dati efficienti (`HashMap`) per il matching degli ingredienti.
    - `AuthProfileControl` traccia i tentativi di accesso falliti per bloccare l'account per 15 minuti al raggiungimento di 3 errori consecutivi (`>= 3`, `ODG_02`) e valida i vincoli di robustezza password tramite `PasswordValidator` (`ODG_06`).

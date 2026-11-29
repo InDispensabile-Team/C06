@@ -18,8 +18,8 @@
 | **`StorageSubsystem`** | *(nessuna dipendenza applicativa)* | Strato di persistenza isolato verso MySQL (`InDispensabileDAO`). | `InDispensabileDAO` (`indispensabile.persistence`) |
 
 ### Vincolo Anti-Accoppiamento Circolare per gli Agenti
-- Nel consumo pasto (`UC_GIA_04`), `AIPlanningSubsystem` **non** deve introdurre dipendenze concrete dirette verso `ShoppingListSubsystem` o `PantrySubsystem`: usare il pattern **Observer (Modello Push)** (`odd_1_7_2_observer_pattern.md`) per mantenere il grafo aciclico.
-- Nella generazione del piano (`UC_GIA_03`), centralizzare le dipendenze di `AIPlanningSubsystem` dentro `AIPlanningFacade` (`odd_1_7_1_facade_pattern.md`).
+- Nel consumo pasto (`UC_GIA_02`), `AIPlanningSubsystem` **non** deve introdurre dipendenze concrete dirette verso `ShoppingListSubsystem` o `PantrySubsystem`: usare il pattern **Observer (Modello Push)** (`odd_1_7_2_observer_pattern.md`) per mantenere il grafo aciclico.
+- Nella generazione del piano (`UC_GIA_01`), centralizzare le dipendenze di `AIPlanningSubsystem` dentro `AIPlanningFacade` (`odd_1_7_1_facade_pattern.md`).
 
 ---
 

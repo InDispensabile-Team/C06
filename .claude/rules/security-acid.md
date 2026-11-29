@@ -6,7 +6,7 @@ Ogni operazione multi-tabella deve essere eseguita in una singola transazione JD
 - `try { ... conn.commit(); } catch (SQLException e) { conn.rollback(); throw new DataAccessException(...); } finally { conn.setAutoCommit(true); }`
 - **Operazioni obbligatoriamente transazionali:**
   1. Registrazione utente (`user` + `balance` iniziale a 0.00 + `allergen`).
-  2. Consumo pasto (`UC_GIA_04`: update `meal.is_consumed`, update/delete `pantry_item`, eventuale insert in `shopping_list_item` via `UC_GDP_09`).
+  2. Consumo pasto (`UC_GIA_02`: update `meal.is_consumed`, update/delete `pantry_item`, eventuale insert in `shopping_list_item` via `RF_GDP_09`).
   3. Checkout lista spesa (`UC_GLS_05`: update `shopping_list.status = 'COMPLETED'`, insert/update `pantry_item`, insert `expense_record`, update `balance.total_spent`).
   4. Salvataggio piano settimanale (`weekly_menu` + 14 `meal` + `recipe_ingredient` + `weekly_menu_pantry`).
 - In caso di errore di connessione DB, preservare la sessione HTTP e restituire un messaggio comprensibile (es. `"Errore di aggiornamento dispensa: riprovare"`).

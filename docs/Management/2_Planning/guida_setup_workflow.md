@@ -15,7 +15,7 @@ Per evitare differenze di configurazione tra macOS/Windows e ridurre al minimo l
 | **Web / Servlet Container** | **Apache Tomcat 10.1** (`jakarta.servlet.*`) + plugin Cargo | Avviabile direttamente da terminale (`./mvnw package cargo:run`) senza installare Tomcat a mano. |
 | **Database (Dual-Mode)** | **H2 (modalità MySQL)** in locale + **MySQL 8 InnoDB** in demo/produzione | H2 salva il DB come file locale in `data/` (escluso da Git) ed esegue automaticamente `schema.sql` e `seed.sql`: nessuna installazione MySQL richiesta ai dev, mantenendo JDBC, `PreparedStatement` e transazioni ACID. |
 | **Sicurezza Applicativa** | `jBCrypt`, `PreparedStatement`, `AuthFilter` (RBAC) | Rispetto di `ODG_01`, `ODG_02`, `ODG_06` (hashing password, brute-force lockout 15 min, anti-SQLi, GDPR). |
-| **Estendibilità & Front-End** | `Gson`, `diet-styles.json`, HTML5/CSS3/JS, Bootstrap 5, Chart.js | Caricamento dinamico stili alimentari (`ODG_05`), UI responsive (`ODG_04`) fedele ai mockup `MU_01`–`MU_03`. |
+| **Estendibilità & Front-End** | `Gson`, `diets.json`, HTML5/CSS3/JS, Bootstrap 5, Chart.js | Caricamento dinamico stili alimentari (`ODG_05`), UI responsive (`ODG_04`) fedele ai mockup `UI_01`–`UI_03`. |
 | **Testing & Coverage** | **JUnit 5** (`@ParameterizedTest`), **Mockito 5**, **JaCoCo** | Test progettati con **Category Partition**, mocking di DAO/IA/Observer e report incrementali di Line & Branch Coverage. |
 | **Qualità & Sicurezza CI** | **SonarQube Cloud** + **SonarQube for IDE**, **GitGuardian**, **Snyk** | Verifica automatica convenzioni Java (`camelCase`, code smells, bug), Quality Gate su JaCoCo, blocco segreti e scan dipendenze. |
 
@@ -44,7 +44,7 @@ Per evitare differenze di configurazione tra macOS/Windows e ridurre al minimo l
 - Configurato `.gitignore` per escludere `target/`, file IDE (`.vscode/`, `.idea/`), file OS (`.DS_Store`), file DB locali H2 (`data/*.mv.db`) e file con segreti (`.env`, `config.properties`).
 - Configurato `pom.xml` con Java 17, Jakarta Servlet API 6, H2, MySQL Connector/J, jBCrypt, Gson, JUnit 5, Mockito 5, JaCoCo e Cargo Tomcat 10.1.
 - Generato il **Maven Wrapper** (`mvnw`, `mvnw.cmd`, `.mvn/`) e verificata la compilazione (`./mvnw test-compile` → `BUILD SUCCESS`).
-- Creati `src/main/resources/config.properties.example` (template privo di segreti) e `src/main/resources/diet-styles.json` (stili alimentari esterni per `RNF_S_01`).
+- Creati `src/main/resources/config.properties.example` (template privo di segreti) e `src/main/resources/diets.json` (stili alimentari esterni per `RNF_S_01`).
 
 ### Step 4 — Schema Database Dual-Mode e Catalogo Alimenti
 - Creato `src/main/resources/schema.sql` (compatibile H2 `MODE=MySQL` con `;NON_KEYWORDS=USER`) contenente tutte le 12 tabelle del modello relazionale, già riconciliato con i requisiti:
@@ -66,7 +66,7 @@ Per evitare sovraccarico di contesto e violazioni architetturali, è stata imple
 2. **Livello 2 — Specialisti (Implementazione a perimetro isolato):**
     - `.claude/agents/db-persistence.md` + `model/CLAUDE.md` + `persistence/CLAUDE.md` (SQL, 11 Entity, 6 Enum, `DBConnection`, `InDispensabileDAO`).
     - `.claude/agents/backend-logic.md` + `logic/CLAUDE.md` (5 Controller ODD, `AIPlanningFacade`, `Subject`/`Observer` con ordine tassativo `1° PantryControl → 2° ShoppingListControl`, `AIEngine`, Validatori, Servlet/AuthFilter).
-    - `.claude/agents/frontend-ui.md` + `webapp/CLAUDE.md` (JSP/HTML5/CSS3/JS, Bootstrap 5, Chart.js, fedeltà a `MU_01`–`MU_03` e `NP_01_Homepage`).
+    - `.claude/agents/frontend-ui.md` + `webapp/CLAUDE.md` (JSP/HTML5/CSS3/JS, Bootstrap 5, Chart.js, fedeltà a `UI_01`–`UI_03` e `NP_01_Homepage`).
 3. **Livello 3 — Qualità & Verifica:**
     - `.claude/agents/qa-tester.md`: scrive test JUnit 5 (Category Partition), test Mockito (incluso `InOrder` per Observer), test H2 ACID e aggiorna la coverage JaCoCo.
     - `.claude/agents/code-reviewer.md`: audit in sola lettura pre-PR su sicurezza, ODG, pattern e qualità.
@@ -98,11 +98,11 @@ Implementazione della base comune prima di parallelizzare il team (evita merge c
 
 ### Step 8 — Onda 1: Sviluppo Parallelo dei 5 Sottosistemi
 Ogni sviluppatore/coppia stacca un branch da `develop`:
-1. `feature/gpr-auth`: Registrazione, Login, lockout 15 min, Profilo, Allergeni (`MU_01`).
+1. `feature/gpr-auth`: Registrazione, Login, lockout 15 min, Profilo, Allergeni (`UI_01`).
 2. `feature/gdp-pantry`: Dispensa CRUD, alert scadenza ≤ 24h, `PantryControl` (Observer 1°), tooltip onboarding.
-3. `feature/gia-ai`: `MealPlanControl` (`Subject`), `AIPlanningFacade`, `AIEngine` async < 30s con retry anti-allergeni, `diet-styles.json`.
-4. `feature/gls-shopping`: `ShoppingListControl` (Observer 2°), aggiunta/rimozione, checkout atomico ACID (`MU_03`).
-5. `feature/gec-economic`: `EconomicControl`, spese da checkout + manuali, dashboard Chart.js + Home (`MU_02`).
+3. `feature/gia-ai`: `MealPlanControl` (`Subject`), `AIPlanningFacade`, `AIEngine` async < 30s con retry anti-allergeni, `diets.json`.
+4. `feature/gls-shopping`: `ShoppingListControl` (Observer 2°), aggiunta/rimozione, checkout atomico ACID (`UI_03`).
+5. `feature/gec-economic`: `EconomicControl`, spese da checkout + manuali, dashboard Chart.js + Home (`UI_02`).
 
 ### Step 9 — Onda 2: Integrazione, Quality Gate & Rilascio su `main`
 - Per ogni PR verso `develop`: esecuzione `@qa-tester` → `./mvnw test` → `@code-reviewer` → verifica check verdi (**GitHub Actions + SonarQube Cloud + GitGuardian + Snyk**) → approvazione PM.

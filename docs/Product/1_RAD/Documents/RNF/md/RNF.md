@@ -29,12 +29,12 @@
 ### 3.3.1 F — Funzionalità
 
 #### `RNF_F_01` — Sicurezza Login (Anti Brute Force)
-- **Descrizione RAD:** Al verificarsi di più di $3$ tentativi di accesso errati, il sistema deve bloccare temporaneamente l'utente per protezione contro attacchi Brute Force per una durata di $15$ minuti.
+- **Descrizione RAD:** Al raggiungimento di 3 tentativi di accesso errati consecutivi (`>= 3`), il sistema deve bloccare temporaneamente l'utente per protezione contro attacchi Brute Force per una durata di $15$ minuti.
 - **Direttiva di Implementazione:**
   - Tracciare per ogni `email` il numero di tentativi falliti consecutivi e il timestamp di sblocco (`lockoutUntil = now + 15 minuti`).
   - Al login andato a buon fine prima del blocco (o alla scadenza dei $15$ minuti), azzerare il contatore.
   - Restituire un'eccezione/messaggio chiaro indicando il blocco temporaneo e il tempo residuo senza rivelare se l'email esista o meno in caso di credenziali errate.
-- **Criterio di Verifica (Test):** Simulare $4$ login errati consecutivi (con `Clock` iniettato): il $4^\circ$ e il $5^\circ$ tentativo (anche con password corretta) devono essere rifiutati entro i $15$ minuti; avanzando il `Clock` di $15$ minuti $+ 1$ secondo, il login con password valida deve riuscire.
+- **Criterio di Verifica (Test):** Simulare 3 login errati consecutivi (con `Clock` iniettato): il 3° attiva il blocco di 15 minuti e il 4° tentativo (anche con password corretta) devono essere rifiutati entro i $15$ minuti; avanzando il `Clock` di $15$ minuti $+ 1$ secondo, il login con password valida deve riuscire.
 
 #### `RNF_F_02` — Complessità Password
 - **Descrizione RAD:** Alla registrazione di una nuova password, il sistema deve validare la stringa richiedendo:
@@ -60,7 +60,7 @@
 #### `RNF_U_02` — Accessibilità (Onboarding Guidato)
 - **Descrizione RAD:** Al primo accesso, il sistema deve fornire allo User un tooltip interattivo completabile in meno di $3$ minuti.
 - **Direttiva di Implementazione:**
-  - Implementare un tour interattivo breve (3–5 step tramite Bootstrap Popover/Tooltip) al primo accesso (in particolare su Dashboard e Dispensa come da `UC_GDP_01`).
+  - Implementare un tour interattivo breve (3–5 step tramite Bootstrap Popover/Tooltip) al primo accesso (in particolare su Dashboard e Dispensa come da `UC_GDP_03`).
   - In accordo con `ODG_04`, lo stato di completamento del tutorial **non** va gestito solo via `localStorage` lato View, ma tracciato lato Controller/Model (persistente sull'utente) così da mantenere separata la logica di stato dalla presentazione.
 - **Criterio di Verifica (Test):** Primo login di un nuovo utente mostra il tooltip guidato; dopo completamento o chiusura, il flag persiste e al login successivo il tutorial non ricompare automaticamente.
 
@@ -78,8 +78,8 @@
 #### `RNF_R_02` — Fault Tolerance
 - **Descrizione RAD:** In caso di errore temporaneo di connessione, il sistema deve conservare lo stato della sessione notificando l'utente con un messaggio comprensibile senza perdita di dati.
 - **Direttiva di Implementazione:**
-  - Incapsulare `SQLException` e timeout di rete in eccezioni di dominio (es. `PersistenceException`, `AIServiceUnavailableException`).
-  - Nei Controller, non mutare lo stato in memoria degli oggetti in `HttpSession` finché la persistenza non è confermata; in caso di errore, mantenere valida la sessione utente e restituire un messaggio comprensibile alla View (es. `"Errore di aggiornamento dispensa: riprovare"` per `UC_GIA_04`).
+  - Incapsulare `SQLException` e timeout di rete in eccezioni di dominio (es. `DataAccessException`, `AIServiceUnavailableException`).
+  - Nei Controller, non mutare lo stato in memoria degli oggetti in `HttpSession` finché la persistenza non è confermata; in caso di errore, mantenere valida la sessione utente e restituire un messaggio comprensibile alla View (es. `"Errore di aggiornamento dispensa: riprovare"` per `UC_GIA_02`).
 - **Criterio di Verifica (Test):** Simulare caduta della connessione DB durante un'operazione autenticata: l'utente rimane loggato in sessione, riceve il messaggio d'errore amichevole (nessuno stack trace esposto) e i dati di sessione restano integri.
 
 ---
@@ -91,7 +91,7 @@
 - **Direttiva di Implementazione:**
   - Gestire la chiamata verso `AIEngine` in modo asincrono (AJAX/Fetch lato front-end con indicatore di caricamento + esecuzione non bloccante / `CompletableFuture` lato server con timeout configurato $\le 25$ s per lasciare margine al parsing, al filtro anti-allergeni e al salvataggio su DB).
   - Utilizzare `HashMap` in `PantryControl` e `AIPlanningFacade` per matching in tempo $O(1)$ tra ingredienti delle ricette, scorte in dispensa e allergeni (`ODG_03`).
-- **Criterio di Verifica (Test):** Misurare la latenza end-to-end della chiamata `generateWeeklyPlan(userId)` (con stub/mock o API reale): risposta completa e salvataggio su DB devono concludersi in $< 30$ secondi; in caso di timeout del provider IA, scatta il flusso di errore `UC_GIA_03` (`Err. 2`).
+- **Criterio di Verifica (Test):** Misurare la latenza end-to-end della chiamata `generateWeeklyPlan(userId)` (con stub/mock o API reale): risposta completa e salvataggio su DB devono concludersi in $< 30$ secondi; in caso di timeout del provider IA, scatta il flusso di errore `UC_GIA_01` (`Err. 2`).
 
 ---
 
@@ -100,7 +100,7 @@
 #### `RNF_S_01` — Evoluzione Stili Alimentari
 - **Descrizione RAD:** All'avvio, il sistema deve caricare l'elenco degli stili alimentari tramite un file di configurazione esterno senza richiedere la ricompilazione del codice sorgente.
 - **Direttiva di Implementazione:**
-  - Creare un file di configurazione esterno (es. `config/diets.json` o `config/diets.properties`) letto all'avvio tramite un componente dedicato (es. `DietConfigLoader`, in linea con `ODG_05`).
+  - Creare un file di configurazione esterno (es. `src/main/resources/diets.json`) letto all'avvio tramite un componente dedicato (es. `DietConfigLoader`, in linea con `ODG_05`).
   - **Allineamento critico con `database.sql`:** La colonna `WeeklyMenu.diet_preference` deve essere `VARCHAR(100) NOT NULL` (non un `ENUM` fisso su MySQL) così che l'aggiunta di un nuovo stile alimentare nel file esterno funzioni immediatamente senza modifiche allo schema SQL né ricompilazione Java.
 - **Criterio di Verifica (Test):** Aggiungere un nuovo stile alimentare (es. `GLUTEN_FREE` o `PALEO`) nel file di configurazione esterno e riavviare il loader: il nuovo stile deve comparire nella lista disponibile e poter essere salvato su `WeeklyMenu` senza ricompilare il codice.
 

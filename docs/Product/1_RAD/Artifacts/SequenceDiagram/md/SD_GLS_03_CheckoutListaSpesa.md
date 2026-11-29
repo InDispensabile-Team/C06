@@ -1,14 +1,14 @@
-# RAD 3.4.4 - Sequence Diagram `SD_GLS_05`: Checkout Lista Spesa
+# RAD 3.4.4.1 - Sequence Diagram `SD_GLS_03`: Checkout Lista Spesa
 
 ## Contesto per gli Agenti di Sviluppo e Testing
-- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Dinamico (`SD_GLS_05`).
-- **Caso d'uso e Scenario collegati:** `UC_GLS_05`, `SC_GLS_02` (es. Marco: `Petto di pollo: 400g`, scadenza `28/10/2026`, totale `€20,00`), `UC_GDP_04`, `UC_GEC_01`.
+- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello Dinamico (`SD_GLS_03`).
+- **Caso d'uso e Scenario collegati:** `UC_GLS_06`, `SC_GLS_08` (es. Marco: `Petto di pollo: 400g`, scadenza `28/10/2026`, totale `€20,00`), `RF_GDP_04`, `RF_GEC_01`.
 - **Descrizione RAD:** Il diagramma illustra il flusso per completare l'acquisto dei prodotti nella lista della spesa. L'utente autenticato clicca `CheckoutButton`, che istanzia `CheckoutControl` e `CheckoutForm`. Attraverso un ciclo (`loop [per ogni prodotto]`), l'utente inserisce quantità e data di scadenza per ciascun prodotto acquistato e conferma la spesa; il sistema aggiorna `ShoppingList` e `PantryItem`, poi richiede il prezzo totale tramite `PriceForm`, memorizza il valore e conclude mostrando `AcknowledgmentCheckout`.
 
 ---
 
 ## Mappatura Analisi (RAD) → Implementazione (ODD)
-> **Regola per gli Agenti:** Implementare la sequenza rispettando l'architettura definitiva dell'ODD (`odd_2_1_logic_layer.md` e `odd_2_2_persistence_layer.md`):
+> **Regola per gli Agenti:** Implementare la sequenza rispettando l'architettura definitiva dell'ODD (`odd_2_1_logic_layer.md` e `odd_2_3_persistence_layer.md`):
 
 | Partecipante RAD | Tipo | Implementazione Definitiva ODD |
 | :--- | :--- | :--- |
@@ -21,18 +21,18 @@
 | `PantryItem` | Entity | Nuove giacenze inserite/aggiornate in dispensa tramite `PantryControl` e `InDispensabileDAO` |
 
 ### Vincoli Implementativi e di Test
-1. **Validazione nel Loop (`UC_GLS_05` — Err. 1):** Per ogni prodotto selezionato nel ciclo `loop [per ogni prodotto]`, verificare `quantity > 0` e `expirationDate != null && !expirationDate.isBefore(LocalDate.now(clock))`. Se almeno un prodotto non è valido, bloccare il salvataggio e richiedere la correzione.
-2. **Persistenza Economica (`RF_GEC_01` / `SC_GLS_02`):** Alla ricezione di `submitPrezzo(prezzo)` (con `prezzo >= 0`), invocare `EconomicControl.recordExpense(userId, prezzo, listId)` per creare il record in `ExpenseRecord` e aggiornare `Balance.totalSpent`.
+1. **Validazione nel Loop (`UC_GLS_06` — Err. 1):** Per ogni prodotto selezionato nel ciclo `loop [per ogni prodotto]`, verificare `quantity > 0` e `expirationDate != null && !expirationDate.isBefore(LocalDate.now(clock))`. Se almeno un prodotto non è valido, bloccare il salvataggio e richiedere la correzione.
+2. **Persistenza Economica (`RF_GEC_01` / `SC_GLS_08`):** Alla ricezione di `submitPrezzo(prezzo)` (con `prezzo >= 0`), invocare `EconomicControl.recordExpense(userId, prezzo, listId)` per creare il record in `ExpenseRecord` e aggiornare `Balance.totalSpent`.
 3. **Integrità Transazionale ACID (`RNF_R_01` / `ODG_01`):** Tutte le scritture del checkout (`ShoppingList`, `ShoppingListItem`, `PantryItem`, `ExpenseRecord`, `Balance`) devono garantire atomicità tramite transazione JDBC (`commit`/`rollback`) e utilizzare esclusivamente `PreparedStatement` (`RNF_C_02`).
-4. **Messaggio UI (`SC_GLS_02`):** Al trasferimento dei prodotti in dispensa mostrare il messaggio `"Prodotti trasferiti con successo nella tua dispensa!"`.
+4. **Messaggio UI (`SC_GLS_08`):** Al trasferimento dei prodotti in dispensa mostrare il messaggio `"Prodotti trasferiti con successo nella tua dispensa!"`.
 
 ---
 
-## Diagramma PlantUML (`SD_GLS_05`)
+## Diagramma PlantUML (`SD_GLS_03`)
 
 ```plantuml
 @startuml
-title SD_GLS_05: Checkout Lista Spesa
+title SD_GLS_03: Checkout Lista Spesa
 skinparam shadowing false
 skinparam defaultFontName Arial
 

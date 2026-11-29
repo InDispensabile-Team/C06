@@ -12,25 +12,25 @@
 | Codice | Nome Scenario | Sottosistema | Attore | Classi / Metodi ODD Coinvolti |
 | :--- | :--- | :--- | :--- | :--- |
 | `SC_GPR_01` | Registrazione User | `AuthProfileSubsystem` | Marco (Guest) | `AuthProfileControl.registerUser()`, `setExclusions()`, `InDispensabileDAO.saveUser()` |
-| `SC_GDP_04` | Modifica Manuale Dispensa | `PantrySubsystem` | Marco | `PantryControl.updateItemQuantity()` / aggiornamento `PantryItem`, `InDispensabileDAO.updatePantryItem()` |
-| `SC_GDP_05` | Aggiunta Manuale Dispensa | `PantrySubsystem` | Marco | `PantryControl.addPantryItem()`, `InDispensabileDAO.savePantryItem()` |
-| `SC_GIA_01` | Selezione Stile Alimentare | `AIPlanningSubsystem` | Marco | `AuthProfileControl.getDietaryProfile()`, `WeeklyMenu.dietPreference` (`DietType.MEDITERRANEAN`) |
-| `SC_GIA_02` | Impostazione Esclusioni Temporanee | `AIPlanningSubsystem` | Marco | `AuthProfileControl.setExclusions()`, `InDispensabileDAO.saveAllergens()` |
-| `SC_GIA_03` | Generazione Piano Alimentare | `AIPlanningSubsystem` | Marco | `MealPlanControl.generateWeeklyPlan()` → `AIPlanningFacade` → `AIEngine` → `InDispensabileDAO` |
-| `SC_GIA_04` | Registrazione Consumo Pasto | `AIPlanningSubsystem` | Marco | `MealPlanControl.recordMealConsumption()` → **Observer** (`PantryControl`, `ShoppingListControl`) |
-| `SC_GLS_02` | Checkout Lista Spesa | `ShoppingListSubsystem` | Marco | `ShoppingListControl.checkoutShoppingList()`, `PantryControl`, `EconomicControl.recordExpense()` |
-| `SC_GLS_03` | Aggiunta Prodotto Lista Spesa | `ShoppingListSubsystem` | Claudio | `ShoppingListControl.addItem()`, `InDispensabileDAO.saveShoppingList()` |
-| `SC_GLS_04` | Rimozione Prodotto Lista Spesa | `ShoppingListSubsystem` | Luca | `ShoppingListControl.removeItem()`, `InDispensabileDAO.saveShoppingList()` |
-| `SC_GEC_01` | Tracciamento Economico Spesa | `EconomicSubsystem` | Michele | `EconomicControl.recordExpense()`, `Balance.addExpense()`, `InDispensabileDAO.saveExpenseRecord()` |
-| `SC_GEC_03` | Calcolo Media Mensile | `EconomicSubsystem` | Michele | `EconomicControl.getSpendingTrends()`, `calculateMonthlyAverage()`, `InDispensabileDAO.findExpensesByUser()` |
+| `SC_GDP_02` | Modifica Manuale Dispensa | `PantrySubsystem` | Marco | `PantryControl.updateItemQuantity()` / aggiornamento `PantryItem`, `InDispensabileDAO.updatePantryItem()` |
+| `SC_GDP_03` | Aggiunta Manuale Dispensa | `PantrySubsystem` | Marco | `PantryControl.addPantryItem()`, `InDispensabileDAO.savePantryItem()` |
+| `SC_GIA_04` | Selezione Stile Alimentare | `AIPlanningSubsystem` | Marco | `AuthProfileControl.getDietaryProfile()`, `User.dietPreference` / `WeeklyMenu.dietPreference` (`String`, es. `"MEDITERRANEAN"` da `diets.json`) |
+| `SC_GIA_05` | Impostazione Esclusioni Temporanee | `AIPlanningSubsystem` | Marco | `AuthProfileControl.setExclusions()`, `InDispensabileDAO.saveAllergens()` |
+| `SC_GIA_06` | Generazione Piano Alimentare | `AIPlanningSubsystem` | Marco | `MealPlanControl.generateWeeklyPlan()` → `AIPlanningFacade` → `AIEngine` → `InDispensabileDAO` |
+| `SC_GIA_07` | Registrazione Consumo Pasto | `AIPlanningSubsystem` | Marco | `MealPlanControl.recordMealConsumption()` → **Observer** (`PantryControl`, `ShoppingListControl`) |
+| `SC_GLS_08` | Checkout Lista Spesa | `ShoppingListSubsystem` | Marco | `ShoppingListControl.checkoutShoppingList()`, `PantryControl`, `EconomicControl.recordExpense()` |
+| `SC_GLS_09` | Aggiunta Prodotto Lista Spesa | `ShoppingListSubsystem` | Claudio | `ShoppingListControl.addItem()`, `InDispensabileDAO.saveShoppingList()` |
+| `SC_GLS_10` | Rimozione Prodotto Lista Spesa | `ShoppingListSubsystem` | Luca | `ShoppingListControl.removeItem()`, `InDispensabileDAO.saveShoppingList()` |
+| `SC_GEC_11` | Tracciamento Economico Spesa | `EconomicSubsystem` | Michele | `EconomicControl.recordExpense()`, `Balance.addExpense()`, `InDispensabileDAO.saveExpenseRecord()` |
+| `SC_GEC_12` | Calcolo Media Mensile | `EconomicSubsystem` | Michele | `EconomicControl.getSpendingTrends()`, `calculateMonthlyAverage()`, `InDispensabileDAO.findExpensesByUser()` |
 
 ---
 
 ## Note Critiche per gli Agenti di Testing (Edge Cases nei Dati RAD)
 Prima di generare suite di test automatiche basate su questi scenari, tenere presenti i seguenti vincoli:
-1. **Isolamento delle Fixture (`@BeforeEach`):** Eseguire ogni scenario su uno stato pulito del database/mock. In particolare `SC_GPR_01` registra Marco con allergia a `Lattosio`, mentre `SC_GIA_04` usa una ricetta con `Panna da cucina` (`100ml`): mantenere i dataset dei due test indipendenti (oppure usare un `Clock` / profilo dedicato) per evitare conflitti con i filtri allergeni.
-2. **Validazione Date di Scadenza:** In `SC_GLS_02` la data di esempio è `28/10/2026`. Se la suite viene eseguita dopo tale data, la pre-condizione `expirationDate >= LocalDate.now()` fallirebbe. Nei test automatici iniettare un `java.time.Clock` fisso oppure calcolare dinamicamente una data futura (es. `LocalDate.now().plusDays(15)`), mantenendo `28/10/2026` solo nei test con clock simulato.
-3. **Allineamento Modifica Scadenza (`SC_GDP_04`):** Assicurarsi che `PantryControl` supporti sia la modifica della quantità (`updateItemQuantity`) sia la modifica della data di scadenza (`expirationDate`) di un `PantryItem` esistente.
+1. **Isolamento delle Fixture (`@BeforeEach`):** Eseguire ogni scenario su uno stato pulito del database/mock. In particolare `SC_GPR_01` registra Marco con allergia a `Lattosio`, mentre `SC_GIA_07` usa una ricetta con `Panna da cucina` (`100ml`): mantenere i dataset dei due test indipendenti (oppure usare un `Clock` / profilo dedicato) per evitare conflitti con i filtri allergeni.
+2. **Validazione Date di Scadenza:** In `SC_GLS_08` la data di esempio è `28/10/2026`. Se la suite viene eseguita dopo tale data, la pre-condizione `expirationDate >= LocalDate.now()` fallirebbe. Nei test automatici iniettare un `java.time.Clock` fisso oppure calcolare dinamicamente una data futura (es. `LocalDate.now().plusDays(15)`), mantenendo `28/10/2026` solo nei test con clock simulato.
+3. **Allineamento Modifica Scadenza (`SC_GDP_02`):** Assicurarsi che `PantryControl` supporti sia la modifica della quantità (`updateItemQuantity`) sia la modifica della data di scadenza (`expirationDate`) di un `PantryItem` esistente.
 
 ---
 
@@ -63,7 +63,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 2. `SC_GDP_04` — Modifica Manuale Dispensa
+### 2. `SC_GDP_02` — Modifica Manuale Dispensa
 - **Autore:** Mattia Della Sala
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco ha notato di aver inserito una data di scadenza errata (`04/12/2027`) per un alimento (`zucca`). Entra quindi nella propria Dispensa e modifica la scadenza in `04/12/2026`.
@@ -81,7 +81,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 3. `SC_GDP_05` — Aggiunta Manuale Dispensa
+### 3. `SC_GDP_03` — Aggiunta Manuale Dispensa
 - **Autore:** Mattia Della Sala
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco desidera aggiungere un prodotto (`zucca`) appena acquistato nella dispensa. Entra nella sezione "Dispensa", clicca sul tasto di aggiunta, inserisce quantità (`500 gr`) e scadenza (`04/12/2026`) e conferma l'inserimento.
@@ -100,7 +100,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 4. `SC_GIA_01` — Selezione Stile Alimentare
+### 4. `SC_GIA_04` — Selezione Stile Alimentare
 - **Autore:** Massimo Merola
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco decide che per la settimana entrante vuole bilanciare i macronutrienti e seleziona come stile alimentare quello `"mediterranea"`.
@@ -113,12 +113,12 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 #### Dati di Test & Asserzioni
 - **Precondizioni:** Utente `Marco` autenticato.
-- **Input:** `dietPreference = DietType.MEDITERRANEAN` (`"mediterranea"`).
-- **Risultato Atteso:** Preferenza dietetica dell'utente aggiornata persistentemente; `AuthProfileControl.getDietaryProfile(userId)` restituisce `DietType.MEDITERRANEAN`.
+- **Input:** `dietPreference = "MEDITERRANEAN"` (`"mediterranea"`, caricato da `diets.json`).
+- **Risultato Atteso:** Preferenza dietetica dell'utente aggiornata persistentemente; `AuthProfileControl.getDietaryProfile(userId)` restituisce `"MEDITERRANEAN"`.
 
 ---
 
-### 5. `SC_GIA_02` — Impostazione Esclusioni Temporanee
+### 5. `SC_GIA_05` — Impostazione Esclusioni Temporanee
 - **Autore:** Massimo Korovskyy
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco decide che per la settimana in corso non desidera consumare un determinato alimento (`zucca`), accedendo alle impostazioni e aggiornando le regole per il motore IA.
@@ -137,7 +137,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 6. `SC_GIA_03` — Generazione Piano Alimentare
+### 6. `SC_GIA_06` — Generazione Piano Alimentare
 - **Autore:** Massimo Merola
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco avvia la generazione del nuovo piano alimentare settimanale personalizzato tramite il motore IA.
@@ -158,7 +158,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 7. `SC_GIA_04` — Registrazione Consumo Pasto Piano Alimentare
+### 7. `SC_GIA_07` — Registrazione Consumo Pasto Piano Alimentare
 - **Autore:** Mario Ionel
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco accede al proprio Piano Alimentare e registra come `"consumato"` il pasto `"Riso e Petto di Pollo"` con ingredienti `Petto di pollo: 200g`, `Panna da cucina: 100ml`, `Riso Basmati: 80g`. Il sistema aggiorna lo stato del pasto e decurta automaticamente le giacenze in dispensa.
@@ -179,11 +179,11 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 - **Risultato Atteso:**
   - `Meal.isConsumed == true` su DB.
   - Quantità in `PantryItem` decrementate esattamente di `200g`, `100ml`, `80g`.
-  - Se un ingrediente raggiunge `0`, rimozione da `PantryItem` e inserimento automatico in `ShoppingListItem` (`UC_GDP_09`).
+  - Se un ingrediente raggiunge `0`, rimozione da `PantryItem` e inserimento automatico in `ShoppingListItem` (`RF_GDP_09`).
 
 ---
 
-### 8. `SC_GLS_02` — Checkout Lista Spesa
+### 8. `SC_GLS_08` — Checkout Lista Spesa
 - **Autore:** Mario Ionel
 - **Attore:** User Autenticato (`Marco`)
 - **Descrizione:** Marco effettua gli acquisti al supermercato, spunta i prodotti presi dalla Lista della Spesa, li trasferisce nella dispensa digitale inserendo quantità e nuove date di scadenza e registra l'importo totale speso.
@@ -210,7 +210,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 9. `SC_GLS_03` — Aggiunta di un Prodotto alla Lista della Spesa
+### 9. `SC_GLS_09` — Aggiunta di un Prodotto alla Lista della Spesa
 - **Autore:** Walter Della Sala
 - **Attore:** User Autenticato (`Claudio`)
 - **Descrizione:** Claudio consulta la lista della spesa generata automaticamente (contenente `Latte`, `Pane Integrale`, `Pasta`, `Petto di Pollo`, `Pomodori`) e decide di aggiungere manualmente `"Pistacchi sgusciati"`.
@@ -230,7 +230,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 10. `SC_GLS_04` — Rimozione Prodotto Lista Spesa
+### 10. `SC_GLS_10` — Rimozione Prodotto Lista Spesa
 - **Autore:** Walter Della Sala
 - **Attore:** User Autenticato (`Luca`)
 - **Descrizione:** Luca consulta la lista della spesa generata automaticamente (`Latte`, `Uova`, `Riso`, `Yogurt Greco alla Vaniglia`, `Tonno in scatola`) e rimuove `"Yogurt Greco alla Vaniglia"` poiché non gradito.
@@ -250,7 +250,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 11. `SC_GEC_01` — Tracciamento Economico Spesa
+### 11. `SC_GEC_11` — Tracciamento Economico Spesa
 - **Autore:** Francesco Maione
 - **Attore:** User Autenticato (`Michele`)
 - **Descrizione:** Michele, di ritorno dal supermercato, riceve l'invito nella dashboard a registrare l'importo totale dell'ultima spesa effettuata (`20.00 €`) per tracciare i propri costi alimentari.
@@ -269,7 +269,7 @@ Prima di generare suite di test automatiche basate su questi scenari, tenere pre
 
 ---
 
-### 12. `SC_GEC_03` — Calcolo Media Mensile
+### 12. `SC_GEC_12` — Calcolo Media Mensile
 - **Autore:** Francesco Maione
 - **Attore:** User Autenticato (`Michele`)
 - **Descrizione:** Michele vuole analizzare la propria spesa alimentare nell'ultimo mese (`Dicembre`) accedendo alla dashboard economica e filtrando il grafico storico.

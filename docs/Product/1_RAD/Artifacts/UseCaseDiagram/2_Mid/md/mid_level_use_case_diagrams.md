@@ -1,28 +1,28 @@
 # RAD 3.4.2.2 - Mid-Level Use Case Diagrams
 
 ## Contesto per gli Agenti di Sviluppo e Testing
-- **Documento sorgente:** Requirement Analysis Document (RAD) — Modello dei Casi d'Uso Mid-Level (`UCD_GPR_01`, `UCD_GIA_01`, `UCD_GDP_01`, `UCD_GLS_01`, `UCD_GEC_01`).
-- **Scopo del file:** Dettagliare l'intera superficie funzionale dei 5 sottosistemi applicativi di **InDispensabile**, collegando i 29 casi d'uso agli scenari (`rad_3_4_1_scenari.md`), ai diagrammi Bottom-Level (`rad_3_4_2_3_bottom_level_ucd.md`) e ai componenti dell'ODD (`indispensabile.logic`).
-- **File correlato:** Per la gerarchia degli attori e le politiche RBAC consultare `rad_3_4_2_1_top_level_ucd.md`.
+- **Documento sorgente:** Requirement Analysis Document (`C06_RAD v1.0.0`) — Sezione `3.4.2.2 Diagrammi Mid Level` (`UCD_MID_GPR_01`, `UCD_MID_GIA_01`, `UCD_MID_GDP_01`, `UCD_MID_GLS_01`, `UCD_MID_GEC_01`).
+- **Scopo del file:** Dettagliare l'intera superficie funzionale dei 5 sottosistemi applicativi di **InDispensabile**, collegando i 29 casi d'uso/requisiti (`RF_*`) agli scenari (`SC_GPR_01`–`SC_GEC_12`), ai 6 diagrammi Bottom-Level (`UC_GIA_01`–`UC_GLS_06`) e ai componenti dell'ODD (`indispensabile.logic`).
+- **File correlato:** Per la gerarchia degli attori e le politiche RBAC consultare `top_level_use_case_diagram.md` (`UCD_Top_01`).
 
 ---
 
 ## Note Critiche di Allineamento per gli Agenti (RAD ↔ DB ↔ ODD)
-1. **Conferma Spese Manuali (`UCD_GEC_01` → `database.sql`):** Il diagramma `UCD_GEC_01` include esplicitamente il caso d'uso **`Aggiunta Spesa Manuale`**. Di conseguenza, nella tabella `ExpenseRecord` di `database.sql`, la colonna `shopping_list_id` **deve essere `NULL`** (con vincolo `UNIQUE` e `ON DELETE SET NULL`), e `EconomicControl.recordExpense()` deve accettare `Integer listId` opzionale (`null` per spese manuali).
-2. **Funzionalità Profilo Aggiuntive (`UCD_GPR_01` → `AuthProfileControl`):** Oltre a `registerUser`, `login`, `logout` e `setExclusions`, `UCD_GPR_01` richiede `Recupero Password`, `Visualizzazione Profilo`, `Modifica Profilo` e `Creazione Lista Allergeni`. Prevedere i relativi endpoint Servlet/metodi di supporto su `AuthProfileControl` e `InDispensabileDAO`.
-3. **Flusso Consumo Pasto e Rettifica (`UCD_GIA_04` + `UCD_GDP_01`):** I casi d'uso `Avviso Riepilogo` e `Rettifica Ingredienti` di `UCD_GDP_01` si attivano sul front-end/controller prima della conferma definitiva del consumo (`MealPlanControl.recordMealConsumption(meal)`), permettendo all'utente di rettificare le dosi effettive prima che il pattern **Observer** notifichi `PantryControl` (`Aggiornamento Automatico Dispensa`, `Rimozione per Esaurimento`) e `ShoppingListControl` (`Auto-aggiunta a Lista Spesa`).
-4. **Correzione refuso RAD:** Nel diagramma originale `UCD_GDP_01` il caso d'uso `Auto-aggiunta a Lista Spsesa` contiene un refuso tipografico, normalizzato di seguito in **`Auto-aggiunta a Lista Spesa`**.
+1. **Conferma Spese Manuali (`UCD_MID_GEC_01` → `database.sql`):** Il diagramma `UCD_MID_GEC_01` include esplicitamente **`Aggiunta Spesa Manuale`** (`RF_GEC_02`). Di conseguenza, nella tabella `expense_record` di `schema.sql`/`database.sql`, la colonna `shopping_list_id` **deve essere `NULL`** (con vincolo `UNIQUE` e `ON DELETE SET NULL`), e `EconomicControl.recordExpense()` deve accettare `Integer listId` opzionale (`null` per spese manuali).
+2. **Funzionalità Profilo Aggiuntive (`UCD_MID_GPR_01` → `AuthProfileControl`):** Oltre a `registerUser`, `login`, `logout` e `setExclusions`, `UCD_MID_GPR_01` richiede `Recupero Password` (`RF_GPR_06`, tramite `reset_token`/`reset_token_expiry` su `user`), `Visualizzazione Profilo`, `Modifica Profilo` e `Creazione Lista Allergeni`.
+3. **Flusso Consumo Pasto e Rettifica (`UC_GIA_02` + `UCD_MID_GDP_01`):** I casi d'uso `Avviso Riepilogo` (`RF_GDP_06`) e `Rettifica Ingredienti` (`RF_GDP_07`) si attivano sul front-end/controller prima della conferma definitiva del consumo (`MealPlanControl.recordMealConsumption(meal)`), permettendo all'utente di rettificare le dosi effettive prima che il pattern **Observer** notifichi `PantryControl` (`RF_GDP_02`, `RF_GDP_08`) e `ShoppingListControl` (`RF_GDP_09`).
+4. **Correzione refuso RAD:** Nel diagramma originale `UCD_MID_GDP_01` il caso d'uso `Auto-aggiunta a Lista Spsesa` contiene un refuso tipografico, normalizzato di seguito in **`Auto-aggiunta a Lista Spesa`**.
 
 ---
 
-## 1. `UCD_GPR_01` — Gestione Profilazione (`AuthProfileSubsystem`)
+## 1. `UCD_MID_GPR_01` — Gestione Profilazione (`AuthProfileSubsystem`)
 - **Controller ODD di riferimento:** `AuthProfileControl` (`indispensabile.logic`)
 - **Scenari collegati:** `SC_GPR_01`
-- **Design Goals critici:** `DG_02`/`ODG_02` (Brute-force lockout 15 min dopo 3 tentativi, hashing password `jBCrypt`, GDPR), `DG_06`/`ODG_06` (validazione robustezza password).
+- **Design Goals critici:** `DG_02`/`ODG_02` (Brute-force lockout 15 min al raggiungimento di 3 tentativi errati consecutivi, hashing password `jBCrypt`, GDPR), `DG_06`/`ODG_06` (validazione robustezza password).
 
 ```plantuml
 @startuml
-title UCD_GPR_01 - Gestione Profilazione
+title UCD_MID_GPR_01 - Gestione Profilazione
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -31,66 +31,82 @@ actor "UserNonAutenticato" as Guest
 actor "UserAutenticato" as AuthUser
 
 rectangle "Gestione Profilazione" {
-    usecase "Registrazione\nUser" as UC_GPR_01
-    usecase "Autenticazione\n(Login)" as UC_GPR_02
-    usecase "Recupero\nPassword" as UC_GPR_03
-    usecase "Visualizzazione\nProfilo" as UC_GPR_04
-    usecase "Modifica Profilo" as UC_GPR_05
-    usecase "Creazione Lista\nAllergeni" as UC_GPR_06
-    usecase "Disconnessione\n(Logout)" as UC_GPR_07
+    usecase "Registrazione
+User" as RF_GPR_01
+    usecase "Autenticazione
+(Login)" as RF_GPR_02
+    usecase "Recupero
+Password" as RF_GPR_06
+    usecase "Visualizzazione
+Profilo" as RF_GPR_04
+    usecase "Modifica Profilo" as RF_GPR_05
+    usecase "Creazione Lista
+Allergeni" as RF_GPR_07
+    usecase "Disconnessione
+(Logout)" as RF_GPR_03
 }
 
-Guest -- UC_GPR_01
-Guest -- UC_GPR_02
-Guest -- UC_GPR_03
+Guest -- RF_GPR_01
+Guest -- RF_GPR_02
+Guest -- RF_GPR_06
 
-UC_GPR_04 -- AuthUser
-UC_GPR_05 -- AuthUser
-UC_GPR_06 -- AuthUser
-UC_GPR_07 -- AuthUser
+RF_GPR_04 -- AuthUser
+RF_GPR_05 -- AuthUser
+RF_GPR_07 -- AuthUser
+RF_GPR_03 -- AuthUser
 @enduml
 ```
 
 ---
 
-## 2. `UCD_GIA_01` — Gestione Intelligenza Artificiale e Pianificazione (`AIPlanningSubsystem`)
+## 2. `UCD_MID_GIA_01` — Gestione Intelligenza Artificiale e Pianificazione (`AIPlanningSubsystem`)
 - **Controller/Pattern ODD di riferimento:** `MealPlanControl`, `AIPlanningFacade` (Facade), `AIEngine`, `Subject` (Observer)
-- **Scenari collegati:** `SC_GIA_01`, `SC_GIA_02`, `SC_GIA_03`, `SC_GIA_04`
-- **Design Goals critici:** `DG_03`/`ODG_03` (generazione piano asincrona $< 30$ s), `DG_05`/`ODG_05` (caricamento dinamico stili alimentari, Facade e Observer).
+- **Scenari collegati:** `SC_GIA_04`, `SC_GIA_05`, `SC_GIA_06`, `SC_GIA_07`
+- **Use Case Bottom-Level:** `UC_GIA_01` (Generazione Piano Alimentare), `UC_GIA_02` (Registrazione Consumo Pasto)
+- **Design Goals critici:** `DG_03`/`ODG_03` (generazione piano asincrona < 30 s), `DG_05`/`ODG_05` (caricamento dinamico stili alimentari da `diets.json`, Facade e Observer).
 
 ```plantuml
 @startuml
-title UCD_GIA_01 - Gestione Intelligenza Artificiale e Pianificazione
+title UCD_MID_GIA_01 - Gestione Intelligenza Artificiale e Pianificazione
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
 
 actor "UserAutenticato" as AuthUser
 
-rectangle "Gestione Intelligenza\nArtificiale e Pianificazione" {
-    usecase "Selezione Stile\nAlimentare" as UC_GIA_01
-    usecase "Impostazione\nEsclusioni\nTemporanee" as UC_GIA_02
-    usecase "Generazione\nPiano Alimentare" as UC_GIA_03
-    usecase "Registrazione\nConsumo Pasto" as UC_GIA_04
+rectangle "Gestione Intelligenza
+Artificiale e Pianificazione" {
+    usecase "Selezione Stile
+Alimentare" as RF_GIA_01
+    usecase "Impostazione
+Esclusioni
+Temporanee" as RF_GIA_02
+    usecase "Generazione
+Piano Alimentare
+(UC_GIA_01)" as RF_GIA_03
+    usecase "Registrazione
+Consumo Pasto
+(UC_GIA_02)" as RF_GIA_04
 }
 
-AuthUser -- UC_GIA_01
-AuthUser -- UC_GIA_02
-AuthUser -- UC_GIA_03
-AuthUser -- UC_GIA_04
+AuthUser -- RF_GIA_01
+AuthUser -- RF_GIA_02
+AuthUser -- RF_GIA_03
+AuthUser -- RF_GIA_04
 @enduml
 ```
 
 ---
 
-## 3. `UCD_GDP_01` — Gestione Dispensa (`PantrySubsystem`)
+## 3. `UCD_MID_GDP_01` — Gestione Dispensa (`PantrySubsystem`)
 - **Controller/Pattern ODD di riferimento:** `PantryControl` (ConcreteObserver 1 registrato per primo)
-- **Scenari collegati:** `SC_GDP_04`, `SC_GDP_05`, `SC_GIA_04` (trigger automatico)
-- **Design Goals critici:** `DG_01`/`ODG_01` (transazioni ACID e rollback su aggiornamento scorte), notifica scadenza $\le 24$ ore (`PantryItem.isExpiringWithin24Hours()`).
+- **Scenari collegati:** `SC_GDP_02`, `SC_GDP_03`, `SC_GIA_07` (trigger automatico)
+- **Use Case Bottom-Level:** `UC_GDP_03` (Monitoraggio Dispensa)
+- **Design Goals critici:** `DG_01`/`ODG_01` (transazioni ACID e rollback su aggiornamento scorte), notifica scadenza <= 24 ore (`PantryItem.isExpiringWithin24Hours()`).
 
 ```plantuml
 @startuml
-title UCD_GDP_01 - Gestione Dispensa
+title UCD_MID_GDP_01 - Gestione Dispensa
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -98,39 +114,51 @@ skinparam defaultFontName Arial
 actor "UserAutenticato" as AuthUser
 
 rectangle "Gestione Dispensa" {
-    usecase "Monitoraggio\nDispensa" as UC_GDP_01
-    usecase "Aggiornamento\nAutomatico\nDispensa" as UC_GDP_02
-    usecase "Modifica\nManuale Dispensa" as UC_GDP_03
-    usecase "Aggiunta\nManuale Dispensa" as UC_GDP_04
-    usecase "Notifica\nScadenza" as UC_GDP_05
-    usecase "Avviso\nRiepilogo" as UC_GDP_06
-    usecase "Rettifica\nIngredienti" as UC_GDP_07
-    usecase "Rimozione per\nEsaurimento" as UC_GDP_08
-    usecase "Auto-aggiunta a Lista\nSpesa" as UC_GDP_09
+    usecase "Monitoraggio
+Dispensa
+(UC_GDP_03)" as RF_GDP_01
+    usecase "Aggiornamento
+Automatico
+Dispensa" as RF_GDP_02
+    usecase "Modifica
+Manuale Dispensa" as RF_GDP_03
+    usecase "Aggiunta
+Manuale Dispensa" as RF_GDP_04
+    usecase "Notifica
+Scadenza" as RF_GDP_05
+    usecase "Avviso
+Riepilogo" as RF_GDP_06
+    usecase "Rettifica
+Ingredienti" as RF_GDP_07
+    usecase "Rimozione per
+Esaurimento" as RF_GDP_08
+    usecase "Auto-aggiunta a Lista
+Spesa" as RF_GDP_09
 }
 
-AuthUser -- UC_GDP_01
-AuthUser -- UC_GDP_02
-AuthUser -- UC_GDP_03
-AuthUser -- UC_GDP_04
-AuthUser -- UC_GDP_05
-AuthUser -- UC_GDP_06
-AuthUser -- UC_GDP_07
-AuthUser -- UC_GDP_08
-AuthUser -- UC_GDP_09
+AuthUser -- RF_GDP_01
+AuthUser -- RF_GDP_02
+AuthUser -- RF_GDP_03
+AuthUser -- RF_GDP_04
+AuthUser -- RF_GDP_05
+AuthUser -- RF_GDP_06
+AuthUser -- RF_GDP_07
+AuthUser -- RF_GDP_08
+AuthUser -- RF_GDP_09
 @enduml
 ```
 
 ---
 
-## 4. `UCD_GLS_01` — Gestione Lista della Spesa (`ShoppingListSubsystem`)
+## 4. `UCD_MID_GLS_01` — Gestione Lista della Spesa (`ShoppingListSubsystem`)
 - **Controller/Pattern ODD di riferimento:** `ShoppingListControl` (ConcreteObserver 2 registrato per secondo)
-- **Scenari collegati:** `SC_GLS_02`, `SC_GLS_03`, `SC_GLS_04`
+- **Scenari collegati:** `SC_GLS_08`, `SC_GLS_09`, `SC_GLS_10`
+- **Use Case Bottom-Level:** `UC_GLS_04` (Consultazione Lista Spesa), `UC_GLS_05` (Aggiunta Prodotto alla Lista Spesa), `UC_GLS_06` (CheckOut Lista Spesa)
 - **Design Goals critici:** `DG_01`/`ODG_01` (checkout atomico: svuotamento/completamento lista + inserimento `PantryItem` + registrazione `ExpenseRecord`).
 
 ```plantuml
 @startuml
-title UCD_GLS_01 - Gestione Lista della Spesa
+title UCD_MID_GLS_01 - Gestione Lista della Spesa
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -138,31 +166,39 @@ skinparam defaultFontName Arial
 actor "UserAutenticato" as AuthUser
 
 rectangle "Gestione Lista della Spesa" {
-    usecase "Consultazione\nLista della Spesa" as UC_GLS_01
-    usecase "Aggiornamento\nLista Spesa" as UC_GLS_02
-    usecase "Aggiunta\nProdotto alla Lista\nSpesa" as UC_GLS_03
-    usecase "Rimozione\nProdotto Lista\nSpesa" as UC_GLS_04
-    usecase "Checkout Lista\nSpesa" as UC_GLS_05
+    usecase "Consultazione
+Lista della Spesa
+(UC_GLS_04)" as RF_GLS_01
+    usecase "Aggiornamento
+Lista Spesa" as RF_GLS_02
+    usecase "Aggiunta
+Prodotto alla Lista
+Spesa (UC_GLS_05)" as RF_GLS_03
+    usecase "Rimozione
+Prodotto Lista
+Spesa" as RF_GLS_04
+    usecase "Checkout Lista
+Spesa (UC_GLS_06)" as RF_GLS_05
 }
 
-AuthUser -- UC_GLS_01
-AuthUser -- UC_GLS_02
-AuthUser -- UC_GLS_03
-AuthUser -- UC_GLS_04
-AuthUser -- UC_GLS_05
+AuthUser -- RF_GLS_01
+AuthUser -- RF_GLS_02
+AuthUser -- RF_GLS_03
+AuthUser -- RF_GLS_04
+AuthUser -- RF_GLS_05
 @enduml
 ```
 
 ---
 
-## 5. `UCD_GEC_01` — Gestione Economica (`EconomicSubsystem`)
+## 5. `UCD_MID_GEC_01` — Gestione Economica (`EconomicSubsystem`)
 - **Controller/UI ODD di riferimento:** `EconomicControl`, `Balance`, `ExpenseRecord`, COTS `Chart.js`
-- **Scenari collegati:** `SC_GEC_01`, `SC_GEC_03`
-- **Note funzionali:** Supporta sia spese provenienti dal checkout della lista (`Tracciamento Economico Spesa`) sia spese inserite autonomamente (`Aggiunta Spesa Manuale`), oltre alle aggregazioni grafiche mensili e annuali.
+- **Scenari collegati:** `SC_GEC_11`, `SC_GEC_12`
+- **Note funzionali:** Supporta sia spese provenienti dal checkout della lista (`Tracciamento Economico Spesa`, `RF_GEC_01`) sia spese inserite autonomamente (`Aggiunta Spesa Manuale`, `RF_GEC_02`), oltre alle aggregazioni grafiche mensili e annuali (`RF_GEC_03`, `RF_GEC_04`).
 
 ```plantuml
 @startuml
-title UCD_GEC_01 - Gestione Economica
+title UCD_MID_GEC_01 - Gestione Economica
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -170,27 +206,31 @@ skinparam defaultFontName Arial
 actor "UserAutenticato" as AuthUser
 
 rectangle "Gestione Economica" {
-    usecase "Tracciamento\nEconomico Spesa" as UC_GEC_01
-    usecase "Aggiunta Spesa\nManuale" as UC_GEC_02
-    usecase "Calcolo Media\nMensile" as UC_GEC_03
-    usecase "Calcolo Media\nAnnuale" as UC_GEC_04
+    usecase "Tracciamento
+Economico Spesa" as RF_GEC_01
+    usecase "Aggiunta Spesa
+Manuale" as RF_GEC_02
+    usecase "Calcolo Media
+Mensile" as RF_GEC_03
+    usecase "Calcolo Media
+Annuale" as RF_GEC_04
 }
 
-AuthUser -- UC_GEC_01
-AuthUser -- UC_GEC_02
-AuthUser -- UC_GEC_03
-AuthUser -- UC_GEC_04
+AuthUser -- RF_GEC_01
+AuthUser -- RF_GEC_02
+AuthUser -- RF_GEC_03
+AuthUser -- RF_GEC_04
 @enduml
 ```
 
 ---
 
-## Riepilogo Copertura Funzionale per Agenti (29 Casi d'Uso Totali)
+## Riepilogo Copertura Funzionale per Agenti (29 RF / 6 UC Bottom-Level)
 
-| Diagramma | Sottosistema | N° Casi d'Uso | Attori Abilitati |
-| :--- | :--- | :---: | :--- |
-| `UCD_GPR_01` | Gestione Profilazione | 7 | `UserNonAutenticato` (3), `UserAutenticato` (4) |
-| `UCD_GIA_01` | Gestione IA e Pianificazione | 4 | `UserAutenticato` |
-| `UCD_GDP_01` | Gestione Dispensa | 9 | `UserAutenticato` |
-| `UCD_GLS_01` | Gestione Lista della Spesa | 5 | `UserAutenticato` |
-| `UCD_GEC_01` | Gestione Economica | 4 | `UserAutenticato` |
+| Diagramma Mid-Level | Sottosistema | N° Funzionalità (`RF`) | UC Bottom-Level Collegati | Attori Abilitati |
+| :--- | :--- | :---: | :--- | :--- |
+| `UCD_MID_GPR_01` | Gestione Profilazione | 7 | — (`SC_GPR_01`) | `UserNonAutenticato` (3), `UserAutenticato` (4) |
+| `UCD_MID_GIA_01` | Gestione IA e Pianificazione | 4 | `UC_GIA_01`, `UC_GIA_02` | `UserAutenticato` |
+| `UCD_MID_GDP_01` | Gestione Dispensa | 9 | `UC_GDP_03` | `UserAutenticato` |
+| `UCD_MID_GLS_01` | Gestione Lista della Spesa | 5 | `UC_GLS_04`, `UC_GLS_05`, `UC_GLS_06` | `UserAutenticato` |
+| `UCD_MID_GEC_01` | Gestione Economica | 4 | — (`SC_GEC_11`, `SC_GEC_12`) | `UserAutenticato` |

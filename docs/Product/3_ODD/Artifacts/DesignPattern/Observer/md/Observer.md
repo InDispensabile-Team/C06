@@ -3,7 +3,7 @@
 ## Contesto per l'Agente di Sviluppo
 - **Progetto:** InDispensabile (WebApp Java/Jakarta Servlet su Apache Tomcat, architettura 3-Tier + MVC).
 - **Package coinvolti:** `indispensabile.logic` (`Subject`, `Observer`, `MealPlanControl`, `PantryControl`, `ShoppingListControl`), `indispensabile.persistence` (`InDispensabileDAO`), `indispensabile.model` (`Meal`, `WeeklyMenu`, `PantryItem`, `ShoppingList`).
-- **Casi d'uso coinvolti:** `UC_GIA_04` (Registrazione Consumo Pasto), `UC_GDP_02` (Aggiornamento Automatico Dispensa), `UC_GDP_09` (Auto-aggiunta ingredienti esauriti in Lista della Spesa).
+- **Casi d'uso coinvolti:** `UC_GIA_02` (Registrazione Consumo Pasto), `RF_GDP_02` (Aggiornamento Automatico Dispensa), `RF_GDP_09` (Auto-aggiunta ingredienti esauriti in Lista della Spesa).
 - **Obiettivi progettuali soddisfatti:** `ODG_05` (Loose Coupling ed estensibilità Open/Closed), `ODG_04` (Separazione MVC), `ODG_01` (Consistenza transazionale tra pasto consumato, dispensa e spesa).
 
 ## Mappatura dei Ruoli GoF
@@ -19,12 +19,12 @@
    mealPlanControl.attach(pantryControl);       // 1° registrato
    mealPlanControl.attach(shoppingListControl); // 2° registrato
    ```
-2. L'utente conferma il consumo del pasto dalla GUI (`UC_GIA_04`), invocando `mealPlanControl.recordMealConsumption(meal)`.
+2. L'utente conferma il consumo del pasto dalla GUI (`UC_GIA_02`), invocando `mealPlanControl.recordMealConsumption(meal)`.
 3. `MealPlanControl` valida le pre-condizioni (pasto non nullo e `isConsumed == false`), imposta `meal.setConsumed(true)` e salva lo stato tramite DAO.
 4. `MealPlanControl` chiama il metodo ereditato `notifyObservers(meal)`.
 5. `Subject.notifyObservers(meal)` itera sequenzialmente su `observers` invocando `o.update(meal)`:
    - **Step 1 (`PantryControl`):** esegue `deductQuantities(meal)` decurtando le quantità dei `RecipeIngredient` dai `PantryItem` su DB (e rimuovendo/azzerando gli elementi esauriti).
-   - **Step 2 (`ShoppingListControl`):** esegue `addDepletedItems(meal)` leggendo lo stato aggiornato dal DB e aggiungendo alla `ShoppingList` attiva gli alimenti esauriti (`UC_GDP_09`).
+   - **Step 2 (`ShoppingListControl`):** esegue `addDepletedItems(meal)` leggendo lo stato aggiornato dal DB e aggiungendo alla `ShoppingList` attiva gli alimenti esauriti (`RF_GDP_09`).
 
 ## Vincoli Implementativi Obbligatori
 - **Modello Push puro:** I `ConcreteObserver` ricevono `meal: Meal` direttamente come argomento di `update(meal: Meal)` e **non** devono mantenere alcun riferimento né dipendenza diretta verso `MealPlanControl` (vietato introdurre chiamate *Pull* tipo `getConsumedMeal()`).
@@ -77,14 +77,14 @@ PantryControl .up.|> Observer
 
 note bottom of MealPlanControl
     ConcreteSubject:
-    Alla conferma del pasto (UC_GIA_04)
+    Alla conferma del pasto (UC_GIA_02)
     invoca notifyObservers(meal).
 end note
 
 note bottom of ShoppingListControl
     ConcreteObserver 2 (2° registrato):
     Controlla gli ingredienti a zero
-    e li aggiunge alla spesa (UC_GDP_09).
+    e li aggiunge alla spesa (RF_GDP_09).
 end note
 
 note bottom of PantryControl

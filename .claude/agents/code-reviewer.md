@@ -18,7 +18,7 @@ Sei il Code Reviewer (Livello 3, sola lettura) del progetto InDispensabile. NON 
     - Nessun SQL in `logic` o `presentation`; nessuna dipendenza Servlet in `logic` o `model`.
     - I 6 Control del RAD non sono stati ricreati come classi duplicate.
 4. **Design Pattern (`ODG_05`):**
-    - `AIPlanningFacade` gestisce `UC_GIA_03` con filtro allergeni e gestione asincrona (`ODG_03`).
+    - `AIPlanningFacade` gestisce `UC_GIA_01` con filtro allergeni e gestione asincrona (`ODG_03`).
     - Ordine Observer verificato: `PantryControl` registrato PRIMA di `ShoppingListControl`.
     - Stili alimentari letti da `diets.json`.
 5. **Qualità & Testing (`ODD 1.8`):**

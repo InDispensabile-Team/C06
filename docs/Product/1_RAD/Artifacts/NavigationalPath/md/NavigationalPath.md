@@ -1,4 +1,4 @@
-# RAD 3.4.7 - Navigational Path (`NP_01_Homepage`) e Mappa delle Rotte
+# RAD 3.4.5.1 - Navigational Path (`NP_01_Homepage`) e Mappa delle Rotte
 
 ## Contesto per gli Agenti di Sviluppo e Testing
 - **Documento sorgente:** Requirement Analysis Document (RAD) — `NP_01_Homepage`.
@@ -8,8 +8,8 @@
 
 ## Note di Allineamento per gli Agenti
 1. **Normalizzazione Acronimo:** Nel diagramma RAD `NP_01_Homepage` la sezione Dispensa è etichettata `(GDS)`; nel resto della documentazione (RAD/SDD/ODD) l'acronimo ufficiale è **`GDP`** (*Gestione Dispensa*). Utilizzare il path coerente `/pantry` nel codice.
-2. **Rotte Pubbliche (Pre-Dashboard):** L'accesso a `HOME PAGE / DASHBOARD` richiede autenticazione (`UserAutenticato`). Le rotte pubbliche di ingresso per `UserNonAutenticato` sono `/login`, `/register` (`MU_01_RegistrazioneUser`) e `/recover-password` (`RF_GPR_06`).
-3. **Coerenza con `MU_02_HomePage`:** Tutte le 5 macro-sezioni del Navigational Path sono raggiungibili direttamente sia dalla **Navbar superiore persistente** sia dalle card centrali della Dashboard.
+2. **Rotte Pubbliche (Pre-Dashboard):** L'accesso a `HOME PAGE / DASHBOARD` richiede autenticazione (`UserAutenticato`). Le rotte pubbliche di ingresso per `UserNonAutenticato` sono `/login`, `/register` (`UI_01_RegistrazioneUser`), `/recover-password` e `/reset-password` (`RF_GPR_06`).
+3. **Coerenza con `UI_02_HomePage`:** Tutte le 5 macro-sezioni del Navigational Path sono raggiungibili direttamente sia dalla **Navbar superiore persistente** sia dalle card centrali della Dashboard.
 
 ---
 
@@ -58,18 +58,18 @@ skinparam defaultFontName Arial
 
 | Nodo Navigational Path | Rotta Suggerita (Tomcat) | Accesso | Vista SDD / Mockup | Controller / Azione ODD |
 | :--- | :--- | :--- | :--- | :--- |
-| **Autenticazione / Registrazione** *(Pre-Home)* | `/register`, `/login`, `/recover-password` | `UserNonAutenticato` | `AuthProfileGUI` (`MU_01`) | `AuthProfileControl.registerUser()`, `login()` |
-| **HOME PAGE / DASHBOARD** | `/home` (o `/`) | `UserAutenticato` | `MU_02_HomePage` | Aggrega conteggi da `PantryControl`, `ShoppingListControl`, `EconomicControl` |
+| **Autenticazione / Registrazione** *(Pre-Home)* | `/register`, `/login`, `/recover-password`, `/reset-password` | `UserNonAutenticato` | `AuthProfileGUI` (`UI_01`) | `AuthProfileControl.registerUser()`, `login()` |
+| **HOME PAGE / DASHBOARD** | `/home` (o `/`) | `UserAutenticato` | `UI_02_HomePage` | Aggrega conteggi da `PantryControl`, `ShoppingListControl`, `EconomicControl` |
 | **Dispensa → Visualizza Dispensa** | `GET /pantry` | `UserAutenticato` | `PantryGUI` | `PantryControl.getAvailableStock()` + alert scadenze $\le 24$h |
 | **Dispensa → Aggiungi Alimento Manualmente** | `POST /pantry/add` | `UserAutenticato` | `AddFoodButton`, `FoodForm` | `PantryControl.addPantryItem()` |
 | **Dispensa → Modifica/Rettifica Quantità** | `POST /pantry/update` | `UserAutenticato` | Tooltip rapido / Form modifica | `PantryControl.updateItemQuantity()` (+ scadenza) |
-| **Dispensa → Elimina Alimento** *(da `AD_GDP_01`)* | `POST /pantry/delete` | `UserAutenticato` | Pulsante Elimina | `PantryControl.removeDepletedItem()` |
+| **Dispensa → Elimina Alimento** *(da `AD_GDP_03`)* | `POST /pantry/delete` | `UserAutenticato` | Pulsante Elimina | `PantryControl.removeDepletedItem()` |
 | **Piano IA → Visualizza Menu Settimanale** | `GET /meal-plan` | `UserAutenticato` | `AIPlanningGUI` | Carica `WeeklyMenu` attivo (14 `Meal`) |
 | **Piano IA → Genera Piano Alimentare** | `POST /meal-plan/generate` *(async)* | `UserAutenticato` | `AIPlanningGUI` | `MealPlanControl.generateWeeklyPlan()` → `AIPlanningFacade` |
 | **Piano IA → Conferma Consumo Pasto** | `POST /meal-plan/consume` | `UserAutenticato` | `ConsumedButton`, `ConsumedForm` | `MealPlanControl.recordMealConsumption()` → **Observer** |
-| **Piano IA → Modifica Stile Alimentare** | `POST /meal-plan/diet` | `UserAutenticato` | `DietButton` + Form selezione | Aggiorna `DietType` (lista da config esterno `RNF_S_01`) |
+| **Piano IA → Modifica Stile Alimentare** | `POST /meal-plan/diet` | `UserAutenticato` | `DietButton` + Form selezione | Aggiorna `dietPreference` (`String`, lista da `diets.json`, `RNF_S_01`) |
 | **Piano IA → Imposta Esclusioni Temporanee** | `POST /meal-plan/exclusions` | `UserAutenticato` | Filtri IA | `AuthProfileControl.setExclusions()` |
-| **Lista Spesa → Visualizza Lista Spesa** | `GET /shopping-list` | `UserAutenticato` | `ShoppingListGUI` (`MU_03`) | `ShoppingListControl.getActiveShoppingList()` |
+| **Lista Spesa → Visualizza Lista Spesa** | `GET /shopping-list` | `UserAutenticato` | `ShoppingListGUI` (`UI_03`) | `ShoppingListControl.getActiveShoppingList()` |
 | **Lista Spesa → Aggiungi / Rimuovi Prodotto** | `POST /shopping-list/add`, `/remove`, `/clear` | `UserAutenticato` | `AddProductForm`, icona `×`, `SVUOTA TUTTO` | `ShoppingListControl.addItem()`, `removeItem()` |
 | **Lista Spesa → Checkout Acquisti** | `POST /shopping-list/checkout` | `UserAutenticato` | `CheckoutButton`, `CheckoutForm`, `PriceForm` | `ShoppingListControl.checkoutShoppingList()` → `PantryControl` + `EconomicControl` |
 | **Dashboard Economica → Grafici e Trend** | `GET /economic` | `UserAutenticato` | `EconomicGUI` (Chart.js) | `EconomicControl.getSpendingTrends()`, `calculateMonthlyAverage()`, `calculateAnnualAverage()` |

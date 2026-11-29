@@ -5,8 +5,8 @@
 - **Linguaggio & Build:** Java 17 (LTS) con Maven Wrapper (`./mvnw` su Mac/Linux, `.\mvnw.cmd` su Windows).
 - **Server Applicativo:** Apache Tomcat 10.1 (`jakarta.servlet.*` — **MAI** usare `javax.servlet.*`).
 - **Database:**
-    - Sviluppo locale e test: **H2 in modalità MySQL** (`src/main/resources/schema.sql` + `seed.sql`).
-    - Produzione / Demo: **MySQL 8 InnoDB** (`database/database.sql`).
+  - Sviluppo locale e test: **H2 in modalità MySQL** (`src/main/resources/schema.sql` + `seed.sql`).
+  - Produzione / Demo: **MySQL 8 InnoDB** (`database/database.sql`).
 - **Front-End:** HTML5, CSS3, JavaScript, Bootstrap 5 (responsive), Chart.js (dashboard economica).
 - **Testing & Quality:** JUnit 5 (`@ParameterizedTest` per Category Partition), Mockito 5, JaCoCo (`target/site/jacoco/index.html`).
 
@@ -21,10 +21,10 @@ Ignora `docs/Management/` per lo sviluppo codice (eccetto `docs/Management/4_Mon
 **REGOLA DI LETTURA OBBLIGATORIA:** usa `Glob` su `docs/Product/**/*.md` e leggi **SEMPRE** i file `.md` nelle sottocartelle `md/` invece dei file binari `.png`, `.pdf` o `.xlsx` corrispondenti.
 
 - **Requisiti & Scenari (Test Oracle):** `docs/Product/1_RAD/Artifacts/`
-    - `Scenari/**/md/*.md`, `UseCase/**/md/*.md`, `UseCaseDiagram/**/md/*.md`, `ActivityDiagram/**/md/*.md`, `StatechartDiagram/**/md/*.md`, `SequenceDiagram/**/md/*.md`, `ClassDiagram/**/md/*.md`, `Mock-ups/**/md/*.md`, `NavigationalPath/**/md/*.md`
-    - Requisiti Funzionali / Non Funzionali: `docs/Product/1_RAD/Documents/**/*.md` (o `1_RAD/**/*.md`)
+  - `Scenari/**/md/*.md`, `UseCase/**/md/*.md`, `UseCaseDiagram/**/md/*.md`, `ActivityDiagram/**/md/*.md`, `StatechartDiagram/**/md/*.md`, `SequenceDiagram/**/md/*.md`, `ClassDiagram/**/md/*.md`, `Mock-ups/**/md/*.md`, `NavigationalPath/**/md/*.md`
+  - Requisiti Funzionali / Non Funzionali: `docs/Product/1_RAD/Documents/**/*.md` (o `1_RAD/**/*.md`)
 - **Architettura & Schema DB:** `docs/Product/2_SDD/Artifacts/`
-    - `DesignGoals_TradeOffs/md/*.md`, `DiagrammaArchitetturale/md/*.md`, `DiagrammaDeiSottosistemi/md/*.md`, `ClassDiagramRistrutturato/md/*.md`, `DeploymentDiagram/md/*.md`
+  - `DesignGoals_TradeOffs/md/*.md`, `DiagrammaArchitetturale/md/*.md`, `DiagrammaDeiSottosistemi/md/*.md`, `ClassDiagramRistrutturato/md/*.md`, `DeploymentDiagram/md/*.md`
 - **Dettaglio Classi & Design Pattern:** `docs/Product/3_ODD/Artifacts/**/*.md`
 
 **Regola di precedenza in caso di discrepanze:**
@@ -37,11 +37,11 @@ Ignora `docs/Management/` per lo sviluppo codice (eccetto `docs/Management/4_Mon
 - `indispensabile.model` + `indispensabile.model.enums`: 11 Entity + 6 Enum pure (zero SQL, zero Servlet).
 - `indispensabile.persistence`: `DBConnection` + `InDispensabileDAO` (unico punto di accesso al DB).
 - `indispensabile.logic`: Controller, `AIPlanningFacade`, `AIEngine`, `Subject`/`Observer`, validatori ed eccezioni.
-- `indispensabile.presentation`: Servlet Jakarta + `AuthFilter` (RBAC: Guest accede solo a Login/Registrazione/Recupero Password).
-- **Facade (`AIPlanningFacade`):** orchestra `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` per `UC_GIA_03` (asincrono, timeout < 30s, retry automatico se il piatto contiene allergeni utente).
-- **Observer Push (`Subject` / `Observer`):** `MealPlanControl` estende `Subject`. **ORDINE DI REGISTRAZIONE OBBLIGATORIO:**
-    1. `attach(pantryControl)` — scala le dosi in dispensa e rimuove gli ingredienti a 0.
-    2. `attach(shoppingListControl)` — rileva gli ingredienti esauriti e li aggiunge alla Lista della Spesa (`UC_GDP_09`).
+- `indispensabile.presentation`: Servlet Jakarta + `AuthFilter` (RBAC: Guest accede solo a Login, Registrazione, Recupero/Reset Password (`/login`, `/register`, `/recover-password`, `/reset-password`, `/error`)).
+- **Facade (`AIPlanningFacade`):** orchestra `AuthProfileControl`, `PantryControl`, `AIEngine` e `InDispensabileDAO` per `UC_GIA_01` (`RF_GIA_03`) (asincrono, timeout < 30s, retry automatico se il piatto contiene allergeni utente).
+- **Observer Push (`Subject` / `Observer`):** `MealPlanControl` estende `Subject` (`UC_GIA_02` / `RF_GIA_04`). **ORDINE DI REGISTRAZIONE OBBLIGATORIO:**
+  1. `attach(pantryControl)` — scala le dosi in dispensa e rimuove gli ingredienti a 0.
+  2. `attach(shoppingListControl)` — rileva gli ingredienti esauriti e li aggiunge alla Lista della Spesa (`RF_GDP_09`).
 
 ## 5. Struttura Piramidale degli Agenti (`.claude/agents/`)
 - **Livello 1 (Governance):** `orchestrator` — pianifica task e dipendenze tra moduli.

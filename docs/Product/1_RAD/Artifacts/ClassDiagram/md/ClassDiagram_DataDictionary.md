@@ -156,20 +156,20 @@ Questi 18 componenti definiscono i punti di interazione utente del **Presentatio
 | **`SignUpButton`** | `AuthProfileGUI` | Pulsante | Avvia il processo di registrazione (`SC_GPR_01`). |
 | **`SignUpForm`** | `AuthProfileGUI` | Form | Modulo per inserire credenziali, dati anagrafici e allergie in registrazione. |
 | **`AcknowledgmentSignUp`** | `AuthProfileGUI` | Avviso / Toast | Conferma della registrazione avvenuta con successo. |
-| **`AddFoodButton`** | `PantryGUI` | Pulsante | Avvia il processo di aggiunta manuale di un alimento alla Dispensa (`SC_GDP_05`). |
+| **`AddFoodButton`** | `PantryGUI` | Pulsante | Avvia il processo di aggiunta manuale di un alimento alla Dispensa (`SC_GDP_03`). |
 | **`FoodForm`** | `PantryGUI` | Form | Inserimento dettagli dell'alimento da aggiungere in Dispensa (nome, quantità, scadenza). |
 | **`FoodAcknowledgment`** | `PantryGUI` | Avviso / Toast | Conferma del corretto inserimento dell'alimento in Dispensa. |
-| **`DietButton`** | `AIPlanningGUI` | Pulsante | Seleziona/modifica lo stile alimentare preferito (`SC_GIA_01`). |
+| **`DietButton`** | `AIPlanningGUI` | Pulsante | Seleziona/modifica lo stile alimentare preferito (`SC_GIA_04`). |
 | **`AcknowledgmentDiet`** | `AIPlanningGUI` | Avviso / Toast | Conferma del salvataggio della dieta preferita. |
-| **`ConsumedButton`** | `AIPlanningGUI` | Pulsante | Avvia la conferma del consumo di un pasto (`UC_GIA_04`, `SC_GIA_04`). |
+| **`ConsumedButton`** | `AIPlanningGUI` | Pulsante | Avvia la conferma del consumo di un pasto (`UC_GIA_02`, `SC_GIA_07`). |
 | **`ConsumedForm`** | `AIPlanningGUI` | Form / Modale | Popup di riepilogo e rettifica ingredienti del pasto consumato (`UC_GDP_06`, `UC_GDP_07`). |
 | **`AcknowledgmentConsumed`** | `AIPlanningGUI` | Avviso / Toast | Conferma del pasto registrato come consumato e della sincronizzazione con la Dispensa. |
-| **`ShoppingListButton`** | `ShoppingListGUI` | Pulsante | Apre la visualizzazione della lista della spesa (`UC_GLS_01`). |
-| **`AddProductForm`** | `ShoppingListGUI` | Form | Inserimento dei dati di un nuovo prodotto da aggiungere manualmente alla lista della spesa (`UC_GLS_03`, `SC_GLS_03`). |
+| **`ShoppingListButton`** | `ShoppingListGUI` | Pulsante | Apre la visualizzazione della lista della spesa (`UC_GLS_04`). |
+| **`AddProductForm`** | `ShoppingListGUI` | Form | Inserimento dei dati di un nuovo prodotto da aggiungere manualmente alla lista della spesa (`UC_GLS_05`, `SC_GLS_09`). |
 | **`AcknowledgmentAdd`** | `ShoppingListGUI` | Avviso / Toast | Conferma dell'avvenuta aggiunta del prodotto alla lista della spesa. |
-| **`CheckoutButton`** | `ShoppingListGUI` | Pulsante | Avvia la conferma di acquisto dei prodotti dalla lista della spesa (`UC_GLS_05`, `SC_GLS_02`). |
+| **`CheckoutButton`** | `ShoppingListGUI` | Pulsante | Avvia la conferma di acquisto dei prodotti dalla lista della spesa (`UC_GLS_06`, `SC_GLS_08`). |
 | **`CheckoutForm`** | `ShoppingListGUI` | Form | Inserimento quantità acquistata e nuova data di scadenza per i prodotti in checkout. |
-| **`PriceForm`** | `ShoppingListGUI` / `EconomicGUI` | Form | Inserimento dell'importo totale speso per la rendicontazione economica (`SC_GLS_02`, `SC_GEC_01`). |
+| **`PriceForm`** | `ShoppingListGUI` / `EconomicGUI` | Form | Inserimento dell'importo totale speso per la rendicontazione economica (`SC_GLS_08`, `SC_GEC_11`). |
 | **`AcknowledgmentCheckout`** | `ShoppingListGUI` | Avviso / Toast | Conferma del trasferimento dei prodotti in Dispensa e del completamento del checkout. |
 
 ---
