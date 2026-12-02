@@ -27,3 +27,4 @@ Se servono nuovi metodi nel DAO o campi nel Model, segnalalo chiaramente invece 
 6. **Sicurezza (`ODG_02`, `ODG_06`):** `PasswordValidator` (min 8 char, 1 maiuscola, 1 numero, 1 speciale), `jBCrypt` per le password, brute-force lockout 15 min dopo 3 login falliti.
 7. **Stili alimentari dinamici (`ODG_05` / `RNF_S_01`):** carica gli stili da `diets.json` senza hardcodarli nella logica.
 8. **Verifica obbligatoria:** prima di chiudere il task esegui `./mvnw test-compile`.
+9. **SonarQube `java:S1989` nelle Servlet:** gestire sempre `IOException` e `ServletException` dentro `doGet`/`doPost` (tramite helper `safeRedirect`/`safeForward` con `java.util.logging.Logger` e stato 500 se `!resp.isCommitted()`), rimuovendo `throws` dai metodi della Servlet.

@@ -1,4 +1,3 @@
-cat << 'EOF' > docs/Product/1_RAD/Artifacts/UseCase/Botton/md/UseCase.md
 # RAD 3.4.2.3 - Specifiche Dettagliate degli Use Case (Bottom-Level)
 
 ## Contesto per gli Agenti di Sviluppo e Testing
@@ -254,4 +253,4 @@ cat << 'EOF' > docs/Product/1_RAD/Artifacts/UseCase/Botton/md/UseCase.md
 ### Special Requirements
 - **`RNF_R_01` (Affidabilità — ACID & Rollback):** Scritture congiunte (dispensa, lista spesa, tracciamento economico) protette da transazione ACID con rollback automatico.
 - **`RNF_C_02` (Sicurezza — Anti SQL Injection):** Prevenzione rigorosa di SQL Injection tramite `PreparedStatement` su tutte le operazioni DB.
-  EOF
+
