@@ -59,8 +59,6 @@ class ControlSkeletonsTest {
         assertTodo(() -> auth.getUserAllergens(1));
         assertTodo(() -> pantry.getAvailableStock(1));
         assertTodo(() -> pantry.update(new Meal()));
-        assertTodo(() -> shopping.getActiveShoppingList(1));
-        assertTodo(() -> shopping.update(new Meal()));
         assertTodo(() -> economic.recordExpense(1, 1.0, null));
         assertTodo(() -> economic.getBalance(1));
         assertTodo(() -> facade.generateWeeklyPlan(1));
