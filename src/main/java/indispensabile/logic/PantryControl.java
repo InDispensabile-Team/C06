@@ -28,7 +28,7 @@ public class PantryControl implements Observer {
     private final Clock clock;
 
     /** Utente associato al thread corrente durante la notifica Observer (Observer.update non porta userId). */
-    private final ThreadLocal<Integer> notifyingUser = new ThreadLocal<>();
+    private final ObserverContext observerContext = new ObserverContext();
 
     /**
      * @pre dao != null e clock != null
@@ -189,8 +189,7 @@ public class PantryControl implements Observer {
      * @throws ValidationException se userId <= 0
      */
     public void bindNotifyingUser(int userId) {
-        requireUser(userId);
-        notifyingUser.set(userId);
+        observerContext.bind(userId);
     }
 
     /**
@@ -198,7 +197,7 @@ public class PantryControl implements Observer {
      * @post nessun utente associato al thread corrente
      */
     public void clearNotifyingUser() {
-        notifyingUser.remove();
+        observerContext.clear();
     }
 
     /**
@@ -212,11 +211,7 @@ public class PantryControl implements Observer {
      */
     @Override
     public void update(Meal meal) {
-        Integer userId = notifyingUser.get();
-        if (userId == null) {
-            throw new ValidationException("Utente non associato alla notifica del pasto");
-        }
-        update(userId, meal, null);
+        update(observerContext.require(), meal, null);
     }
 
     /**

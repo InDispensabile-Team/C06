@@ -1,5 +1,10 @@
 package indispensabile.presentation;
 
+import static indispensabile.presentation.ServletSupport.moveFlashToRequest;
+import static indispensabile.presentation.ServletSupport.safeForward;
+import static indispensabile.presentation.ServletSupport.safeRedirect;
+import static indispensabile.presentation.ServletSupport.sessionUserId;
+
 import indispensabile.logic.PantryControl;
 import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
@@ -11,14 +16,11 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Servlet /pantry (UC_GDP_*). Legge sempre lo user_id dalla sessione HTTP (mai dai parametri)
@@ -32,9 +34,7 @@ public class PantryServlet extends HttpServlet {
     static final String VIEW = "/WEB-INF/views/pantry.jsp";
     static final String ATTR_FLASH_SUCCESS = "pantrySuccess";
     static final String ATTR_FLASH_ERROR = "pantryError";
-    static final String DB_ERROR_MESSAGE = "Errore di aggiornamento dispensa: riprovare";
-
-    private static final Logger LOGGER = Logger.getLogger(PantryServlet.class.getName());
+    static final String DB_ERROR_MESSAGE = ServletSupport.DB_ERROR_MESSAGE;
 
     private transient PantryControl control;
     private transient Clock clock;
@@ -77,7 +77,7 @@ public class PantryServlet extends HttpServlet {
             safeRedirect(resp, req.getContextPath() + AuthFilter.LOGIN_PATH);
             return;
         }
-        moveFlashToRequest(req);
+        moveFlashToRequest(req, ATTR_FLASH_SUCCESS, ATTR_FLASH_ERROR);
         try {
             List<PantryItem> items = control.getAvailableStock(userId);
             List<PantryItem> expiring = new ArrayList<>();
@@ -141,53 +141,6 @@ public class PantryServlet extends HttpServlet {
         safeRedirect(resp, req.getContextPath() + "/pantry");
     }
 
-    private static void safeRedirect(HttpServletResponse resp, String location) {
-        try {
-            resp.sendRedirect(location);
-        } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Redirect fallito: {0}", e.getClass().getSimpleName());
-            markServerError(resp);
-        }
-    }
-
-    private static void safeForward(HttpServletRequest req, HttpServletResponse resp, String view) {
-        try {
-            req.getRequestDispatcher(view).forward(req, resp);
-        } catch (IOException | ServletException e) {
-            LOGGER.log(Level.SEVERE, "Forward fallito: {0}", e.getClass().getSimpleName());
-            markServerError(resp);
-        }
-    }
-
-    private static void markServerError(HttpServletResponse resp) {
-        if (!resp.isCommitted()) {
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    private static Integer sessionUserId(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        if (session == null) {
-            return null;
-        }
-        Object v = session.getAttribute(AuthFilter.SESSION_USER_ID);
-        return v instanceof Integer ? (Integer) v : null;
-    }
-
-    private static void moveFlashToRequest(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        if (session == null) {
-            return;
-        }
-        for (String name : new String[] {ATTR_FLASH_SUCCESS, ATTR_FLASH_ERROR}) {
-            Object v = session.getAttribute(name);
-            if (v != null) {
-                req.setAttribute(name, v);
-                session.removeAttribute(name);
-            }
-        }
-    }
-
     private static LocalDate parseDate(String s) {
         try {
             return LocalDate.parse(s == null ? "" : s.trim());
@@ -197,19 +150,11 @@ public class PantryServlet extends HttpServlet {
     }
 
     private static int parseInt(String s) {
-        try {
-            return Integer.parseInt(s == null ? "" : s.trim());
-        } catch (NumberFormatException e) {
-            throw new ValidationException(PantryControl.INVALID_DATA_MESSAGE);
-        }
+        return ServletSupport.parseInt(s, PantryControl.INVALID_DATA_MESSAGE);
     }
 
     private static double parseDouble(String s) {
-        try {
-            return Double.parseDouble(s == null ? "" : s.trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
-            throw new ValidationException(PantryControl.INVALID_DATA_MESSAGE);
-        }
+        return ServletSupport.parseDouble(s, PantryControl.INVALID_DATA_MESSAGE);
     }
 
     /** Come parseDouble ma rifiuta valori negativi/non finiti (il model PantryItem lancia IllegalArgumentException). */
