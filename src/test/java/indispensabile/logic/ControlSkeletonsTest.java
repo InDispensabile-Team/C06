@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
-import indispensabile.model.Meal;
 import indispensabile.persistence.InDispensabileDAO;
 import java.time.Clock;
 import java.time.Instant;
@@ -57,8 +56,6 @@ class ControlSkeletonsTest {
     void methodsAreTodo() {
         assertTodo(() -> auth.login("a@b.it", "x"));
         assertTodo(() -> auth.getUserAllergens(1));
-        assertTodo(() -> pantry.getAvailableStock(1));
-        assertTodo(() -> pantry.update(new Meal()));
         assertTodo(() -> economic.recordExpense(1, 1.0, null));
         assertTodo(() -> economic.getBalance(1));
         assertTodo(() -> facade.generateWeeklyPlan(1));
