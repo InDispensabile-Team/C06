@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Servlet /shopping-list (UC_GLS_04/05/06, RF_GLS_04). Legge sempre lo user_id dalla sessione HTTP
@@ -33,6 +35,8 @@ public class ShoppingListServlet extends HttpServlet {
     static final String ATTR_FLASH_SUCCESS = "shoppingListSuccess";
     static final String ATTR_FLASH_ERROR = "shoppingListError";
     static final String DB_ERROR_MESSAGE = "Errore di aggiornamento dispensa: riprovare";
+
+    private static final Logger LOGGER = Logger.getLogger(ShoppingListServlet.class.getName());
 
     private transient ShoppingListControl control;
 
@@ -64,10 +68,10 @@ public class ShoppingListServlet extends HttpServlet {
      * @post forward alla view con attributi shoppingList, shoppingListItems, shoppingListMessage
      */
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
         Integer userId = sessionUserId(req);
         if (userId == null) {
-            resp.sendRedirect(req.getContextPath() + AuthFilter.LOGIN_PATH);
+            safeRedirect(resp, req.getContextPath() + AuthFilter.LOGIN_PATH);
             return;
         }
         moveFlashToRequest(req);
@@ -82,7 +86,7 @@ public class ShoppingListServlet extends HttpServlet {
         } catch (ValidationException e) {
             req.setAttribute(ATTR_FLASH_ERROR, e.getMessage());
         }
-        req.getRequestDispatcher(VIEW).forward(req, resp);
+        safeForward(req, resp, VIEW);
     }
 
     /**
@@ -92,10 +96,10 @@ public class ShoppingListServlet extends HttpServlet {
      * @post azione eseguita o messaggio di errore memorizzato; redirect a /shopping-list
      */
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
         Integer userId = sessionUserId(req);
         if (userId == null) {
-            resp.sendRedirect(req.getContextPath() + AuthFilter.LOGIN_PATH);
+            safeRedirect(resp, req.getContextPath() + AuthFilter.LOGIN_PATH);
             return;
         }
         HttpSession session = req.getSession(false);
@@ -119,7 +123,31 @@ public class ShoppingListServlet extends HttpServlet {
         } catch (DataAccessException e) {
             session.setAttribute(ATTR_FLASH_ERROR, DB_ERROR_MESSAGE);
         }
-        resp.sendRedirect(req.getContextPath() + "/shopping-list");
+        safeRedirect(resp, req.getContextPath() + "/shopping-list");
+    }
+
+    private static void safeRedirect(HttpServletResponse resp, String location) {
+        try {
+            resp.sendRedirect(location);
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Redirect fallito: {0}", e.getClass().getSimpleName());
+            markServerError(resp);
+        }
+    }
+
+    private static void safeForward(HttpServletRequest req, HttpServletResponse resp, String view) {
+        try {
+            req.getRequestDispatcher(view).forward(req, resp);
+        } catch (IOException | ServletException e) {
+            LOGGER.log(Level.SEVERE, "Forward fallito: {0}", e.getClass().getSimpleName());
+            markServerError(resp);
+        }
+    }
+
+    private static void markServerError(HttpServletResponse resp) {
+        if (!resp.isCommitted()) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
     }
 
     private static Integer sessionUserId(HttpServletRequest req) {

@@ -309,6 +309,56 @@ class ShoppingListServletTest {
         assertEquals("/WEB-INF/views/shopping-list.jsp", ShoppingListServlet.VIEW);
     }
 
+    // ---- Gestione errori I/O negli helper safeRedirect / safeForward ----
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void redirectIOException_setsStatus500OnlyIfNotCommitted(boolean committed) throws Exception {
+        when(req.getSession(false)).thenReturn(null);
+        doThrow(new java.io.IOException("dummy-io")).when(resp).sendRedirect(anyString());
+        when(resp.isCommitted()).thenReturn(committed);
+
+        servlet.doGet(req, resp);
+
+        verifyStatus500(committed);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void forwardException_setsStatus500OnlyIfNotCommitted(boolean committed) throws Exception {
+        authenticated();
+        RequestDispatcher rd = mock(RequestDispatcher.class);
+        when(req.getRequestDispatcher(ShoppingListServlet.VIEW)).thenReturn(rd);
+        when(control.getActiveShoppingList(SESSION_USER)).thenReturn(new ShoppingList());
+        when(control.getActiveShoppingListItems(SESSION_USER)).thenReturn(List.of());
+        doThrow(committed ? new java.io.IOException("dummy-io") : new jakarta.servlet.ServletException("dummy-servlet"))
+                .when(rd).forward(req, resp);
+        when(resp.isCommitted()).thenReturn(committed);
+
+        servlet.doGet(req, resp);
+
+        verifyStatus500(committed);
+    }
+
+    @Test
+    void postRedirectIOException_isHandled() throws Exception {
+        authenticated();
+        when(req.getParameter("action")).thenReturn("unknown");
+        doThrow(new java.io.IOException("dummy-io")).when(resp).sendRedirect(CTX + "/shopping-list");
+
+        servlet.doPost(req, resp);
+
+        verify(resp).setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    }
+
+    private void verifyStatus500(boolean committed) {
+        if (committed) {
+            verify(resp, never()).setStatus(anyInt());
+        } else {
+            verify(resp).setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
+    }
+
     private void invoke(String method) throws Exception {
         if ("GET".equals(method)) {
             servlet.doGet(req, resp);
