@@ -17,6 +17,7 @@
         <sonar.projectKey>InDispensabile-Team_C06</sonar.projectKey>
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.coverage.exclusions>src/main/webapp/**</sonar.coverage.exclusions>
     </properties>
 
 
