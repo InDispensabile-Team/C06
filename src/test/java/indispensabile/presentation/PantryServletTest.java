@@ -1,5 +1,6 @@
 package indispensabile.presentation;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -357,9 +358,10 @@ class PantryServletTest {
     }
 
     @Test
-    void init_productionConstructor_buildsDefaults() throws Exception {
-        new PantryServlet().init();
+    void init_productionConstructor_buildsDefaults() {
+        assertDoesNotThrow(() -> new PantryServlet().init());
     }
+
 
     // ---- Helper I/O ----
 

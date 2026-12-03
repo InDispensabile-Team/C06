@@ -1,7 +1,6 @@
 package indispensabile.presentation;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -87,10 +86,11 @@ class EconomicServletTest {
     }
 
     @Test
-    void initWiresControlWhenAbsent() throws ServletException {
-        servlet.init();
-        new EconomicServlet();
+    void initWiresControlWhenAbsent() {
+        assertDoesNotThrow(() -> servlet.init());
+        assertNotNull(new EconomicServlet());
     }
+
 
     @Test
     void getWithoutSessionRedirectsToLogin() throws IOException {
