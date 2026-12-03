@@ -1,0 +1,41 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Parametri: activeNav (home|pantry|economic|shopping|meal) impostato dalla pagina via c:set; attributi opzionali: username, shoppingCount, hasExpiring --%>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<header class="app-header">
+  <nav class="navbar navbar-expand-lg container py-2">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="${ctx}/home">
+      <span class="brand-icon" aria-hidden="true">&#128722;</span>
+      <span class="brand-word"><span class="brand-in">In</span>Dispensabile</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Apri menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <a class="nav-home text-decoration-none ms-lg-2 ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">&#8962; Home</a>
+      <ul class="navbar-nav nav-pill-bar mx-lg-auto my-2 my-lg-0">
+        <li class="nav-item"><a class="nav-link ${activeNav == 'pantry' ? 'active' : ''}" href="${ctx}/pantry">Dispensa</a></li>
+        <li class="nav-item"><a class="nav-link ${activeNav == 'economic' ? 'active' : ''}" href="${ctx}/economic">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link ${activeNav == 'shopping' ? 'active' : ''}" href="${ctx}/shopping-list">Lista Spesa<c:if test="${not empty shoppingCount and shoppingCount > 0}"><span class="badge-count"><c:out value="${shoppingCount}"/></span></c:if></a></li>
+        <li class="nav-item"><a class="nav-link ${activeNav == 'meal' ? 'active' : ''}" href="${ctx}/meal-plan">Menu Settimanale</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-3">
+        <a class="position-relative text-decoration-none fs-5" href="${ctx}/pantry" title="Notifiche scadenze" aria-label="Notifiche scadenze">&#128276;<c:if test="${hasExpiring}"><span class="bell-dot"></span></c:if></a>
+        <div class="dropdown">
+          <button class="btn btn-beige dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar"><c:out value="${empty username ? 'U' : username.substring(0,1).toUpperCase()}"/></span>
+            <c:out value="${empty username ? 'Utente' : username}"/>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="${ctx}/profile">Impostazioni Profilo</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="${ctx}/logout" class="m-0">
+                <button type="submit" class="dropdown-item text-danger">Disconnessione (Logout)</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>

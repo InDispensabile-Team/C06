@@ -1,0 +1,80 @@
+(function () {
+    'use strict';
+
+    // Toggle visibilita' password: <button data-toggle-password="#id">
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.querySelector(btn.getAttribute('data-toggle-password'));
+            if (input) { input.type = input.type === 'password' ? 'text' : 'password'; }
+        });
+    });
+
+    // Validazione live password (RNF_F_02): input[data-password-rules] + #passwordRules
+    var pwd = document.querySelector('[data-password-rules]');
+    var rulesBox = document.getElementById('passwordRules');
+    if (pwd && rulesBox) {
+        pwd.addEventListener('input', function () {
+            var v = pwd.value, miss = [];
+            if (v.length < 8) { miss.push('almeno 8 caratteri'); }
+            if (!/[A-Z]/.test(v)) { miss.push('almeno 1 maiuscola'); }
+            if (!/[0-9]/.test(v)) { miss.push('almeno 1 numero'); }
+            if (!/[^a-zA-Z0-9]/.test(v)) { miss.push('almeno 1 carattere speciale'); }
+            rulesBox.textContent = miss.length ? 'Regole mancanti: ' + miss.join(', ') : '';
+        });
+    }
+
+    // Conferma password coincidente
+    var confirm = document.getElementById('confirmPassword');
+    if (pwd && confirm) {
+        confirm.addEventListener('input', function () {
+            confirm.setCustomValidity(confirm.value === pwd.value ? '' : 'Le password non coincidono');
+        });
+    }
+
+    // Onboarding tour (RNF_U_02): attivo se body[data-onboarding="true"]
+    function startTour() {
+        var steps = Array.prototype.slice.call(document.querySelectorAll('[data-onboarding-step]'))
+            .sort(function (a, b) { return Number(a.dataset.onboardingStep) - Number(b.dataset.onboardingStep); });
+        if (!steps.length) { return; }
+        var i = 0, tip = document.createElement('div');
+        tip.className = 'onb-tip';
+        tip.setAttribute('role', 'dialog');
+        document.body.appendChild(tip);
+
+        function finish() {
+            steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
+            tip.remove();
+            var url = document.body.getAttribute('data-onboarding-url');
+            var csrf = document.body.getAttribute('data-ctx') || '';
+            if (url) {
+                fetch(csrf + url, { method: 'POST', headers: { 'X-Requested-With': 'fetch' } }).catch(function () { });
+            }
+        }
+        function show() {
+            steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
+            var el = steps[i];
+            el.classList.add('onb-highlight');
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            tip.textContent = '';
+            var p = document.createElement('p');
+            p.className = 'mb-2';
+            p.textContent = el.getAttribute('data-onboarding-text') || '';
+            var nav = document.createElement('div');
+            nav.className = 'd-flex justify-content-between gap-2';
+            var skip = document.createElement('button');
+            skip.type = 'button'; skip.className = 'btn btn-sm btn-beige'; skip.textContent = 'Salta';
+            skip.addEventListener('click', finish);
+            var next = document.createElement('button');
+            next.type = 'button'; next.className = 'btn btn-sm btn-forest';
+            next.textContent = i === steps.length - 1 ? 'Fine' : 'Avanti';
+            next.addEventListener('click', function () { if (i === steps.length - 1) { finish(); } else { i++; show(); } });
+            nav.appendChild(skip); nav.appendChild(next);
+            tip.appendChild(p); tip.appendChild(nav);
+            var r = el.getBoundingClientRect();
+            tip.style.top = (window.scrollY + Math.min(r.bottom + 12, window.innerHeight - 140)) + 'px';
+            tip.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.innerWidth - 336)) + 'px';
+        }
+        show();
+    }
+    if (document.body.getAttribute('data-onboarding') === 'true') { startTour(); }
+})();
