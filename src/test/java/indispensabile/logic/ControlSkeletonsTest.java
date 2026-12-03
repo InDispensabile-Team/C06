@@ -56,8 +56,6 @@ class ControlSkeletonsTest {
     void methodsAreTodo() {
         assertTodo(() -> auth.login("a@b.it", "x"));
         assertTodo(() -> auth.getUserAllergens(1));
-        assertTodo(() -> economic.recordExpense(1, 1.0, null));
-        assertTodo(() -> economic.getBalance(1));
         assertTodo(() -> facade.generateWeeklyPlan(1));
         assertTodo(() -> mealPlan.generateWeeklyPlan(1));
         assertTodo(() -> mealPlan.recordMealConsumption(1, new indispensabile.model.Meal(), null));
