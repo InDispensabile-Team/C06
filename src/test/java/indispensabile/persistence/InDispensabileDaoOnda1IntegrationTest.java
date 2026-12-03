@@ -428,7 +428,7 @@ class InDispensabileDaoOnda1IntegrationTest {
         assertTrue(b.isPresent());
         assertEquals(0.0, b.get().getTotalSpent());
         assertEquals(u.getId(), b.get().getUserId());
-        assertNotNull(b.get().getId());
+        assertTrue(b.get().getId() > 0);
         assertTrue(dao.findBalanceByUser(99999).isEmpty());
     }
 }
