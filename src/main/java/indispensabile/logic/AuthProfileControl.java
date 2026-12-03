@@ -52,7 +52,7 @@ public class AuthProfileControl {
     private static final int MAX_USERNAME_LENGTH = 50;
     private static final int MAX_ALLERGEN_LENGTH = 100;
     private static final int RESET_TOKEN_BYTES = 32;
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@.\\s]+(?:\\.[^@.\\s]+)+$");
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final InDispensabileDAO dao;

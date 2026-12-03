@@ -20,6 +20,11 @@ abstract class AuthServletBase extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    @FunctionalInterface
+    protected interface FormAction {
+        void execute();
+    }
+
     static final String HOME_PATH = "/home";
     static final String ATTR_ERROR = "error";
     static final String ATTR_SUCCESS = "success";
@@ -50,10 +55,11 @@ abstract class AuthServletBase extends HttpServlet {
         }
     }
 
-    protected String requireMatchingPassword(HttpServletRequest req) {
+    protected String readMatchingPassword(HttpServletRequest req, HttpServletResponse resp, String view) {
         String password = req.getParameter("password");
         if (password == null || !password.equals(req.getParameter("confirmPassword"))) {
-            throw new ValidationException(MSG_PASSWORD_MISMATCH);
+            forwardWithError(req, resp, view, MSG_PASSWORD_MISMATCH);
+            return null;
         }
         return password;
     }
@@ -63,9 +69,9 @@ abstract class AuthServletBase extends HttpServlet {
             HttpServletResponse resp,
             String view,
             String successMessage,
-            Runnable action) {
+            FormAction action) {
         try {
-            action.run();
+            action.execute();
             req.getSession(true).setAttribute(ATTR_SUCCESS, successMessage);
             safeRedirect(resp, req.getContextPath() + AuthFilter.LOGIN_PATH);
         } catch (ValidationException e) {

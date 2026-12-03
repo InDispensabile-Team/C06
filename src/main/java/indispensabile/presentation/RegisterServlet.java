@@ -1,9 +1,9 @@
 package indispensabile.presentation;
 
+import static indispensabile.presentation.ServletSupport.forwardWithError;
 import static indispensabile.presentation.ServletSupport.safeForward;
 
 import indispensabile.logic.AuthProfileControl;
-import indispensabile.logic.exception.ValidationException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,12 +44,15 @@ public class RegisterServlet extends AuthServletBase {
      */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
-        handleAuthFormPost(req, resp, VIEW, MSG_REGISTERED, () -> {
-            String password = requireMatchingPassword(req);
-            if (!"true".equals(req.getParameter("gdpr"))) {
-                throw new ValidationException(MSG_GDPR_REQUIRED);
-            }
-            control.registerUser(req.getParameter("username"), req.getParameter("email"), password, List.of());
-        });
+        String password = readMatchingPassword(req, resp, VIEW);
+        if (password == null) {
+            return;
+        }
+        if (!"true".equals(req.getParameter("gdpr"))) {
+            forwardWithError(req, resp, VIEW, MSG_GDPR_REQUIRED);
+            return;
+        }
+        handleAuthFormPost(req, resp, VIEW, MSG_REGISTERED,
+                () -> control.registerUser(req.getParameter("username"), req.getParameter("email"), password, List.of()));
     }
 }

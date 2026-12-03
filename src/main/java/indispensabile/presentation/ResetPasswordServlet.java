@@ -38,9 +38,11 @@ public class ResetPasswordServlet extends AuthServletBase {
      */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) {
-        handleAuthFormPost(req, resp, VIEW, MSG_RESET_DONE, () -> {
-            String password = requireMatchingPassword(req);
-            control.resetPassword(req.getParameter("token"), password);
-        });
+        String password = readMatchingPassword(req, resp, VIEW);
+        if (password == null) {
+            return;
+        }
+        handleAuthFormPost(req, resp, VIEW, MSG_RESET_DONE,
+                () -> control.resetPassword(req.getParameter("token"), password));
     }
 }
