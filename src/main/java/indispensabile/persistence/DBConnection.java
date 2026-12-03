@@ -80,6 +80,7 @@ public class DBConnection {
             this.user = props.getProperty("db.h2.user", DEFAULT_H2_USER);
             this.password = props.getProperty("db.h2.password", "");
             this.initOnStart = Boolean.parseBoolean(props.getProperty("db.init", "true"));
+            loadDriver("org.h2.Driver");
         } else if ("mysql".equals(mode)) {
             this.url = props.getProperty("db.mysql.url");
             this.user = props.getProperty("db.mysql.user");
@@ -88,11 +89,22 @@ public class DBConnection {
             if (url == null || url.isBlank()) {
                 throw new IllegalArgumentException("db.mysql.url mancante in modalita' mysql");
             }
+            loadDriver("com.mysql.cj.jdbc.Driver");
         } else {
             throw new IllegalArgumentException("db.mode non valido: " + mode);
         }
+
         initializeIfNeeded();
     }
+
+    static void loadDriver(String driverClass) {
+        try {
+            Class.forName(driverClass);
+        } catch (ClassNotFoundException e) {
+            throw new DataAccessException("Driver JDBC non trovato: " + driverClass, e);
+        }
+    }
+
 
     /**
      * Costruisce una connessione H2 (o altro JDBC) con URL esplicito, con init abilitato.
