@@ -51,6 +51,12 @@ final class ServletSupport {
         }
     }
 
+    /** Imposta l'attributo request "error" e fa forward alla view (re-render del form con messaggio). */
+    static void forwardWithError(HttpServletRequest req, HttpServletResponse resp, String view, String message) {
+        req.setAttribute(AuthServletBase.ATTR_ERROR, message);
+        safeForward(req, resp, view);
+    }
+
     private static void markServerError(HttpServletResponse resp) {
         if (!resp.isCommitted()) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
