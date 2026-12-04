@@ -166,4 +166,48 @@ class DefaultAIEngineTest {
         assertThrows(ValidationException.class,
                 () -> engine.replaceMeal(null, "OMNIVORE", pantry(), List.of(), null));
     }
+
+    @Test
+    void mealsHaveNaturalTitleNumberedStepsAndEstimatedKcal() {
+        Meal first = engine.generateWeeklyMeals("OMNIVORE", pantry(), List.of(), null).get(0);
+        assertFalse(first.getName().contains("Cena con"), "titolo naturale, non 'Stile: Pasto con a, b, c'");
+        assertTrue(first.getName().contains(" con "));
+        String[] steps = first.getRecipeProcedure().split("\n");
+        assertTrue(steps.length >= 3 && steps.length <= 4);
+        for (int i = 0; i < steps.length; i++) {
+            assertTrue(steps[i].startsWith((i + 1) + ". "));
+        }
+        assertTrue(first.getRecipeProcedure().contains("in scadenza"));
+        assertTrue(first.getRecipeProcedure().contains(" g)"), "dosi con unita' di misura");
+        assertTrue(first.getTotalKcal() > 0 && first.getTotalKcal() != 500.0);
+    }
+
+    @Test
+    void kcalFallsBackToCategoryEstimateWhenCatalogHasZero() {
+        Food f = new Food("Pasta secca", FoodCategory.CEREAL, UnitType.GRAMS, 0.0);
+        f.setId(21);
+        PantryItem p = new PantryItem(500, TODAY.plusDays(9), 1, 21);
+        p.setId(9);
+        p.setFood(f);
+        Meal m = engine.generateWeeklyMeals("OMNIVORE", List.of(p), List.of(), null).get(0);
+        assertTrue(m.getTotalKcal() > 0);
+        assertEquals("Pasta secca al naturale", m.getName());
+    }
+
+    @Test
+    void formatQuantityKeepsPrecisionForKilosAndLitres() {
+        assertEquals("0,125 kg", DefaultAIEngine.formatQuantity(0.125, UnitType.KILOGRAMS));
+        assertEquals("150 g", DefaultAIEngine.formatQuantity(150, UnitType.GRAMS));
+        assertEquals("2 pz", DefaultAIEngine.formatQuantity(2, UnitType.PIECES));
+    }
+
+    @Test
+    void kilogramFoodWithZeroCatalogKcalIsEstimatedPerKilogram() {
+        Food f = new Food("Riso", FoodCategory.CEREAL, UnitType.KILOGRAMS, 0.0);
+        f.setId(22);
+        PantryItem p = new PantryItem(1, TODAY.plusDays(9), 1, 22);
+        p.setId(10);
+        p.setFood(f);
+        assertTrue(engine.generateWeeklyMeals("OMNIVORE", List.of(p), List.of(), null).get(0).getTotalKcal() > 50);
+    }
 }

@@ -43,6 +43,16 @@ WebApp 3-Tier MVC per la gestione della dispensa digitale, pianificazione settim
 Dopo ogni `./mvnw test` (o `.\mvnw.cmd test`), apri nel browser:
 `target/site/jacoco/index.html`
 
+## Configurazione AI opzionale (Gemini)
+La generazione del menu può usare Gemini, ma è **facoltativa**: senza la variabile d'ambiente `GEMINI_API_KEY` (o se è vuota) il sistema usa automaticamente `DefaultAIEngine`, il motore locale offline. Lo stesso accade in CI/GitHub Actions e nei test. Se Gemini non risponde, va in timeout o restituisce dati non validi, l'app ricade in silenzio su `DefaultAIEngine`.
+
+Esporta la chiave **solo nel tuo terminale** (mai in file del repository, mai committata), poi avvia Tomcat dalla stessa sessione:
+- **Mac / Linux:** `export GEMINI_API_KEY="la-tua-chiave"` e poi `./mvnw package cargo:run`
+- **Windows (PowerShell):** `$env:GEMINI_API_KEY = "la-tua-chiave"` e poi `.\mvnw.cmd package cargo:run`
+- **Windows (cmd):** `set GEMINI_API_KEY=la-tua-chiave` e poi `.\mvnw.cmd package cargo:run`
+
+Facoltativo: `GEMINI_MODEL` cambia il modello (default `gemini-3.5-flash-lite`).
+
 ## Workflow Git & Regole Team (Obbligatorie)
 - **`main`** è protetto: merge **solo tramite Pull Request** approvata dai PM con tutti i check verdi (GitHub Actions, SonarQube Cloud, GitGuardian, Snyk).
 - **`develop`** è il branch di integrazione quotidiana.

@@ -1,7 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="activeNav" value="meal"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:set var="nl" value="
+"/>
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -70,20 +74,64 @@
                 <c:forTokens var="t" items="LUNCH,DINNER" delims=",">
                   <c:forEach var="meal" items="${weeklyMenu.meals}">
                     <c:if test="${meal.day == d and meal.time == t}">
+                      <c:set var="dish" value="piatto-unico"/>
+                      <c:set var="hasMeat" value="${false}"/><c:set var="hasFish" value="${false}"/>
+                      <c:set var="hasEgg" value="${false}"/><c:set var="onlyVeg" value="${not empty meal.ingredients}"/>
+                      <c:forEach var="ing" items="${meal.ingredients}">
+                        <c:if test="${ing.food.category == 'MEAT'}"><c:set var="hasMeat" value="${true}"/></c:if>
+                        <c:if test="${ing.food.category == 'FISH'}"><c:set var="hasFish" value="${true}"/></c:if>
+                        <c:if test="${fn:containsIgnoreCase(ing.food.name, 'uova')}"><c:set var="hasEgg" value="${true}"/></c:if>
+                        <c:if test="${ing.food.category != 'VEGETABLE' and ing.food.category != 'FRUIT'}"><c:set var="onlyVeg" value="${false}"/></c:if>
+                      </c:forEach>
+                      <c:choose>
+                        <c:when test="${fn:containsIgnoreCase(meal.name, 'pasta') or fn:containsIgnoreCase(meal.name, 'spaghetti') or fn:containsIgnoreCase(meal.name, 'penne') or fn:containsIgnoreCase(meal.name, 'fusilli') or fn:containsIgnoreCase(meal.name, 'rigatoni') or fn:containsIgnoreCase(meal.name, 'tagliatelle')}"><c:set var="dish" value="pasta"/></c:when>
+                        <c:when test="${hasFish}"><c:set var="dish" value="pesce"/></c:when>
+                        <c:when test="${hasMeat}"><c:set var="dish" value="carne"/></c:when>
+                        <c:when test="${hasEgg}"><c:set var="dish" value="colazione-uova"/></c:when>
+                        <c:when test="${onlyVeg}"><c:set var="dish" value="verdure"/></c:when>
+                      </c:choose>
                       <div class="meal-slot border-top pt-2 mt-2" data-meal-id="${meal.id}" data-meal-name="<c:out value='${meal.name}'/>">
                         <div class="d-flex justify-content-between align-items-start gap-2">
-                          <div>
+                          <img class="meal-thumb" src="${ctx}/assets/img/dishes/${dish}.svg" alt="" width="56" height="56" loading="lazy">
+                          <div class="flex-grow-1">
                             <span class="pill pill-beige"><c:out value="${t == 'LUNCH' ? 'Pranzo' : 'Cena'}"/></span>
                             <div class="fw-semibold"><c:out value="${meal.name}"/></div>
-                            <small class="text-muted-soft"><c:out value="${meal.totalKcal}"/> kcal</small>
+                            <small class="text-muted-soft"><fmt:formatNumber value="${meal.totalKcal}" maxFractionDigits="0"/> kcal</small>
                           </div>
                           <c:choose>
                             <c:when test="${meal.consumed}"><span class="pill pill-mint">Consumato</span></c:when>
                             <c:otherwise><button type="button" class="btn btn-forest btn-sm js-cooked">Cucinato</button></c:otherwise>
                           </c:choose>
                         </div>
-                        <c:if test="${not empty meal.recipeProcedure}">
-                          <details class="mt-1"><summary class="small text-forest">Ricetta</summary><p class="small mb-0"><c:out value="${meal.recipeProcedure}"/></p></details>
+                        <c:if test="${not empty meal.recipeProcedure or not empty meal.ingredients}">
+                          <details class="mt-1 meal-recipe"><summary class="small text-forest">Ricetta</summary>
+                            <c:if test="${not empty meal.ingredients}">
+                              <p class="small fw-semibold mb-1 mt-2">Ingredienti</p>
+                              <ul class="small mb-2">
+                                <c:forEach var="ing" items="${meal.ingredients}">
+                                  <li><c:out value="${ing.food.name}"/>: <fmt:formatNumber value="${ing.requiredQuantity}" maxFractionDigits="3"/>
+                                    <c:choose>
+                                      <c:when test="${ing.food.unitType == 'GRAMS'}">g</c:when>
+                                      <c:when test="${ing.food.unitType == 'KILOGRAMS'}">kg</c:when>
+                                      <c:when test="${ing.food.unitType == 'MILLILITERS'}">ml</c:when>
+                                      <c:when test="${ing.food.unitType == 'LITERS'}">l</c:when>
+                                      <c:otherwise>pz</c:otherwise>
+                                    </c:choose></li>
+                                </c:forEach>
+                              </ul>
+                            </c:if>
+                            <c:if test="${not empty meal.recipeProcedure}">
+                              <p class="small fw-semibold mb-1">Procedimento</p>
+                              <c:choose>
+                                <c:when test="${fn:startsWith(meal.recipeProcedure, '1. ')}">
+                                  <ol class="small mb-0">
+                                    <c:forTokens var="step" items="${meal.recipeProcedure}" delims="${nl}"><li><c:out value="${fn:substringAfter(step, '. ')}"/></li></c:forTokens>
+                                  </ol>
+                                </c:when>
+                                <c:otherwise><p class="small mb-0"><c:out value="${meal.recipeProcedure}"/></p></c:otherwise>
+                              </c:choose>
+                            </c:if>
+                          </details>
                         </c:if>
                         <ul class="d-none meal-ingredients">
                           <c:forEach var="ing" items="${meal.ingredients}">

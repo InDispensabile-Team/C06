@@ -17,12 +17,22 @@
 
   <section class="card-soft p-4 mb-4">
     <h2 class="h5 text-forest fw-bold">+ Aggiungi prodotto</h2>
-    <form method="post" action="${ctx}/shopping-list" class="row g-3 align-items-end">
+    <form method="post" action="${ctx}/shopping-list" class="row g-3 align-items-end" data-food-autocomplete>
       <input type="hidden" name="action" value="add">
-      <div class="col-md-6"><label class="form-label" for="productName">Prodotto</label>
-        <input class="form-control" type="text" id="productName" name="productName" required maxlength="100"></div>
-      <div class="col-6 col-md-4"><label class="form-label" for="quantity">Quantit&agrave;</label>
-        <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any"></div>
+      <div class="col-md-3"><label class="form-label" for="shoppingCategory">Tipologia <span class="text-muted-soft small">(facoltativo)</span></label>
+          <select class="form-select" id="shoppingCategory" data-fa-category>
+            <option value="all">Tutte</option><option value="verdure">Verdure</option><option value="frutta">Frutta</option>
+            <option value="pasta">Pasta e Cereali</option><option value="carne">Carne</option><option value="pesce">Pesce</option>
+            <option value="latticini">Latticini e Uova</option><option value="legumi">Legumi</option><option value="dispensa">Dispensa</option>
+          </select></div>
+      <div class="col-md-4"><label class="form-label" for="productName">Prodotto</label>
+        <input class="form-control" type="text" id="productName" name="productName" required maxlength="100" autocomplete="off" list="productSuggestions" placeholder="es. Zucchine" data-fa-name>
+        <datalist id="productSuggestions" data-fa-list></datalist></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="quantity">Quantit&agrave;</label>
+        <div class="input-group">
+          <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any" placeholder="es. 250" aria-describedby="quantityUnit" data-fa-quantity>
+          <span class="input-group-text" id="quantityUnit" data-fa-unit>g</span>
+        </div></div>
       <div class="col-6 col-md-2"><button type="submit" class="btn btn-forest w-100">Aggiungi</button></div>
     </form>
   </section>
@@ -96,5 +106,6 @@
 </div>
 </c:if>
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
+<script src="${ctx}/assets/js/food-autocomplete.js"></script>
 </body>
 </html>
