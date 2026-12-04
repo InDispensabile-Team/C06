@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import indispensabile.logic.AIPlanningFacade;
+import indispensabile.logic.DefaultAIEngine;
+import indispensabile.logic.GeminiAIEngine;
 import indispensabile.logic.AuthProfileControl;
 import indispensabile.logic.EconomicControl;
 import indispensabile.logic.MealPlanControl;
@@ -82,5 +84,14 @@ class AppContextListenerTest {
         listener.contextDestroyed(event);
         assertEquals(0, attrs.size());
         verify(ctx).removeAttribute(eq(AppContextListener.ATTR_MEAL_PLAN_CONTROL));
+    }
+
+    @Test
+    void aiEngineIsDefaultWithoutApiKeyAndGeminiWithKey() {
+        java.time.Clock clock = java.time.Clock.systemDefaultZone();
+        for (String key : new String[] {null, "", "   "}) {
+            assertInstanceOf(DefaultAIEngine.class, AppContextListener.createAiEngine(clock, key, null));
+        }
+        assertInstanceOf(GeminiAIEngine.class, AppContextListener.createAiEngine(clock, "test-dummy-value", null));
     }
 }

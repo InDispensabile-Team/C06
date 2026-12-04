@@ -23,13 +23,23 @@
 
   <section class="card-soft p-4 mb-4" data-onboarding-step="1" data-onboarding-text="Aggiungi qui i prodotti che hai a casa, con quantita' e scadenza.">
     <h2 class="h5 text-forest fw-bold">Aggiungi alimento</h2>
-    <form method="post" action="${ctx}/pantry" class="row g-3 align-items-end">
+    <form method="post" action="${ctx}/pantry" class="row g-3 align-items-end" data-food-autocomplete>
       <input type="hidden" name="action" value="add">
-      <div class="col-md-4"><label class="form-label" for="foodName">Alimento</label>
-        <input class="form-control" type="text" id="foodName" name="foodName" required maxlength="100"></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="pantryCategory">Tipologia <span class="text-muted-soft small">(facoltativo)</span></label>
+          <select class="form-select" id="pantryCategory" data-fa-category>
+            <option value="all">Tutte</option><option value="verdure">Verdure</option><option value="frutta">Frutta</option>
+            <option value="pasta">Pasta e Cereali</option><option value="carne">Carne</option><option value="pesce">Pesce</option>
+            <option value="latticini">Latticini e Uova</option><option value="legumi">Legumi</option><option value="dispensa">Dispensa</option>
+          </select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="foodName">Alimento</label>
+        <input class="form-control" type="text" id="foodName" name="foodName" required maxlength="100" autocomplete="off" list="foodSuggestions" placeholder="es. Zucchine" data-fa-name>
+        <datalist id="foodSuggestions" data-fa-list></datalist></div>
       <div class="col-6 col-md-3"><label class="form-label" for="quantity">Quantit&agrave;</label>
-        <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any"></div>
-      <div class="col-6 col-md-3"><label class="form-label" for="expirationDate">Scadenza</label>
+        <div class="input-group">
+          <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any" placeholder="es. 250" aria-describedby="quantityUnit" data-fa-quantity>
+          <span class="input-group-text" id="quantityUnit" data-fa-unit>g</span>
+        </div></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="expirationDate">Scadenza</label>
         <input class="form-control" type="date" id="expirationDate" name="expirationDate" required></div>
       <div class="col-md-2"><button type="submit" class="btn btn-forest w-100">Aggiungi</button></div>
     </form>
@@ -74,5 +84,6 @@
   </section>
 </main>
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
+<script src="${ctx}/assets/js/food-autocomplete.js"></script>
 </body>
 </html>

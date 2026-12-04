@@ -1,9 +1,11 @@
 package indispensabile.presentation;
 
+import indispensabile.logic.AIEngine;
 import indispensabile.logic.AIPlanningFacade;
 import indispensabile.logic.AuthProfileControl;
 import indispensabile.logic.DefaultAIEngine;
 import indispensabile.logic.EconomicControl;
+import indispensabile.logic.GeminiAIEngine;
 import indispensabile.logic.MealPlanControl;
 import indispensabile.logic.PantryControl;
 import indispensabile.logic.ShoppingListControl;
@@ -51,7 +53,8 @@ public class AppContextListener implements ServletContextListener {
             PantryControl pantry = new PantryControl(dao, clock);
             ShoppingListControl shopping = new ShoppingListControl(dao, clock);
             EconomicControl economic = new EconomicControl(dao, clock);
-            AIPlanningFacade facade = new AIPlanningFacade(auth, pantry, new DefaultAIEngine(clock), dao, clock);
+            AIPlanningFacade facade = new AIPlanningFacade(auth, pantry,
+                    createAiEngine(clock, System.getenv("GEMINI_API_KEY"), System.getenv("GEMINI_MODEL")), dao, clock);
             MealPlanControl mealPlan = new MealPlanControl(dao, facade, clock);
             // ORDINE OBBLIGATORIO: 1o PantryControl, 2o ShoppingListControl
             mealPlan.attach(pantry);
@@ -69,6 +72,22 @@ public class AppContextListener implements ServletContextListener {
             LOGGER.log(Level.SEVERE, "Inizializzazione applicazione fallita: {0}", e.getClass().getSimpleName());
             throw e;
         }
+    }
+
+    /**
+     * Sceglie il motore IA: Gemini (con DefaultAIEngine come fallback) solo se la chiave e' presente.
+     * La chiave arriva esclusivamente dall'ambiente e non viene mai loggata.
+     *
+     * @pre clock != null
+     * @post GeminiAIEngine se apiKey non vuota, altrimenti DefaultAIEngine
+     */
+    static AIEngine createAiEngine(Clock clock, String apiKey, String model) {
+        DefaultAIEngine local = new DefaultAIEngine(clock);
+        if (apiKey == null || apiKey.isBlank()) {
+            return local;
+        }
+        LOGGER.info("Motore IA: Gemini con fallback locale");
+        return new GeminiAIEngine(apiKey, model, clock, local);
     }
 
     /**
