@@ -46,13 +46,14 @@
             <c:forEach var="a" items="${allergens}" varStatus="st">
               <div class="form-check">
                 <input class="form-check-input" type="checkbox" name="allergens" id="al${st.index}" value="<c:out value='${a.name}'/>" checked>
-                <label class="form-check-label" for="al${st.index}"><c:out value="${a.name}"/></label>
+                <label class="form-check-label" for="al${st.index}"><span class="visually-hidden">Allergene: </span><c:out value="${a.name}"/></label>
               </div>
             </c:forEach>
           </fieldset>
           <div class="mb-3">
             <label class="form-label" for="newAllergen1">Aggiungi allergeni</label>
             <input class="form-control mb-2" type="text" id="newAllergen1" name="allergens" maxlength="100" placeholder="es. Arachidi">
+            <label class="visually-hidden" for="newAllergen2">Secondo allergene</label>
             <input class="form-control" type="text" id="newAllergen2" name="allergens" maxlength="100" placeholder="es. Lattosio">
           </div>
           <div class="mb-3">
