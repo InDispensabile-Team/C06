@@ -112,10 +112,8 @@ public class AuthProfileControl {
         user.setUsername(cleanUsername);
         user.setEmail(cleanEmail);
         user.setPasswordHash(BCrypt.hashpw(rawPassword, BCrypt.gensalt(BCRYPT_COST)));
-        dao.saveUser(user);
-        if (!allergenEntities.isEmpty()) {
-            dao.saveAllergens(user.getId(), allergenEntities);
-        }
+        // user + balance + allergeni in un'unica transazione (ODG_01); lista vuota = nessun allergene
+        dao.registerUserWithAllergens(user, allergenEntities);
         return user;
     }
 

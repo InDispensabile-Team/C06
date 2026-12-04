@@ -211,6 +211,46 @@ public class InDispensabileDAO {
         user.setId(id);
     }
 
+    /**
+     * Registra un nuovo utente in un'unica transazione ACID: user + balance (0.00) + allergeni
+     * (SC_GPR_01, ODG_01). Se l'inserimento di un allergene fallisce, nessuna riga viene persistita.
+     *
+     * @pre user != null con id == 0 e password (hash) impostata; allergens != null (elementi non null,
+     *      eventualmente vuota)
+     * @post user.getId() &gt; 0, balance a 0.00 e allergeni salvati (con id e userId impostati)
+     * @throws IllegalArgumentException se user/allergens sono null, user ha gia' un id, hash mancante
+     *         o allergens contiene null
+     * @throws DataAccessException se email duplicata o errore SQL; rollback totale
+     */
+    public void registerUserWithAllergens(User user, List<Allergen> allergens) {
+        if (user == null || user.getId() > 0) {
+            throw new IllegalArgumentException("user non valido per la registrazione");
+        }
+        if (user.getPassword() == null) {
+            throw new IllegalArgumentException("password (hash) mancante");
+        }
+        if (allergens == null) {
+            throw new IllegalArgumentException("allergens non valida");
+        }
+        for (Allergen a : allergens) {
+            if (a == null) {
+                throw new IllegalArgumentException("allergens non valida");
+            }
+        }
+        int id = executeInTransaction(c -> {
+            int newId = insertUser(c, user);
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO balance (total_spent, user_id) VALUES (?, ?)")) {
+                ps.setBigDecimal(1, toDecimal(0.0));
+                ps.setInt(2, newId);
+                ps.executeUpdate();
+            }
+            replaceAllergens(c, newId, allergens);
+            return newId;
+        });
+        user.setId(id);
+    }
+
     private int insertUser(Connection c, User user) throws SQLException {
         String sql = "INSERT INTO `user` (username, email, password, diet_preference, temporary_exclusions, "
                 + "failed_login_attempts, lockout_until, reset_token, reset_token_expiry, onboarding_completed) "
