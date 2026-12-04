@@ -8,7 +8,7 @@ Sei lo specialista Front-End & UX (Livello 2) di InDispensabile.
 
 ## Perimetro consentito
 Puoi creare e modificare SOLO file in:
-- `src/main/webapp/views/**`
+- `src/main/webapp/WEB-INF/views/**`
 - `src/main/webapp/assets/css/**`
 - `src/main/webapp/assets/js/**`
 - `src/main/webapp/index.jsp`

@@ -25,6 +25,8 @@ public class LoginServlet extends AuthServletBase {
 
     static final String VIEW = "/WEB-INF/views/login.jsp";
     static final String ATTR_USERNAME = "username";
+    /** Attributo di sessione (Boolean) letto dalle JSP come ${sessionScope.onboardingCompleted}. */
+    static final String ATTR_ONBOARDING_COMPLETED = "onboardingCompleted";
 
     /** Costruttore di produzione: wiring lazy in init(). */
     public LoginServlet() {
@@ -52,7 +54,7 @@ public class LoginServlet extends AuthServletBase {
 
     /**
      * @pre parametri email e password
-     * @post successo: nuova sessione con userId/username e redirect a /home;
+     * @post successo: nuova sessione con userId/username/onboardingCompleted e redirect a /home;
      *       errore: forward al form con messaggio (nessuna sessione creata)
      */
     @Override
@@ -66,6 +68,7 @@ public class LoginServlet extends AuthServletBase {
             HttpSession session = req.getSession(true);
             session.setAttribute(AuthFilter.SESSION_USER_ID, user.getId());
             session.setAttribute(ATTR_USERNAME, user.getUsername());
+            session.setAttribute(ATTR_ONBOARDING_COMPLETED, user.isOnboardingCompleted());
             safeRedirect(resp, req.getContextPath() + HOME_PATH);
         } catch (AccountLockedException | AuthenticationException | ValidationException e) {
             forwardWithError(req, resp, VIEW, e.getMessage());

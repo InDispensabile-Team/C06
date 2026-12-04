@@ -8,7 +8,7 @@
   <title>Home - InDispensabile</title>
   <%@ include file="/WEB-INF/views/fragments/head.jspf" %>
 </head>
-<body data-ctx="${ctx}" data-onboarding="${onboardingCompleted == false ? 'true' : 'false'}" data-onboarding-url="/onboarding/complete">
+<body data-ctx="${ctx}" data-onboarding="${onboardingCompleted == false ? 'true' : 'false'}" data-onboarding-url="/profile">
 <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 <main class="container py-4">
   <c:if test="${not empty homeError}"><div class="alert alert-ind-error" role="alert"><c:out value="${homeError}"/></div></c:if>

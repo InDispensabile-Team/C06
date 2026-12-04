@@ -66,6 +66,10 @@ public class EconomicServlet extends HttpServlet {
     @Override
     public void init() throws ServletException {
         if (control == null) {
+            control = ServletSupport.fromContext(this, AppContextListener.ATTR_ECONOMIC_CONTROL,
+                    EconomicControl.class);
+        }
+        if (control == null) {
             control = new EconomicControl(new InDispensabileDAO(), Clock.systemDefaultZone());
         }
     }

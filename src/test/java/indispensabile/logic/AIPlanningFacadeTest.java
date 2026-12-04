@@ -127,6 +127,9 @@ class AIPlanningFacadeTest {
     @Test
     void unknownOrNullDietFails() {
         assertInstanceOf(ValidationException.class, failure(facade.generateWeeklyPlan(7, "PALEO", null)));
+        indispensabile.model.User u = new indispensabile.model.User();
+        u.setDietPreference("PALEO");
+        when(auth.getDietaryProfile(7)).thenReturn(u);
         assertInstanceOf(ValidationException.class, failure(facade.generateWeeklyPlan(7, null, null)));
     }
 

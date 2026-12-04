@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
 /**
@@ -72,7 +73,24 @@ class LoginServletTest extends AuthServletTestBase {
         o.verify(req).getSession(true);
         verify(fresh).setAttribute(AuthFilter.SESSION_USER_ID, 5);
         verify(fresh).setAttribute("username", "dummyuser");
+        verify(fresh).setAttribute("onboardingCompleted", false);
         verify(resp).sendRedirect(CTX + "/home");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void post_success_setsOnboardingCompletedFromUser(boolean completed) throws Exception {
+        // Partizioni: User.onboardingCompleted {true, false} -> attributo di sessione Boolean uguale
+        User u = new User();
+        u.setId(5);
+        u.setUsername("dummyuser");
+        u.setOnboardingCompleted(completed);
+        params("email", "a@b.it", "password", DUMMY_PWD);
+        when(control.login("a@b.it", DUMMY_PWD)).thenReturn(u);
+        when(req.getSession(false)).thenReturn(null);
+        when(req.getSession(true)).thenReturn(session);
+        servlet().doPost(req, resp);
+        verify(session).setAttribute("onboardingCompleted", completed);
     }
 
     @Test

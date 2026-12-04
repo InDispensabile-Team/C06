@@ -182,6 +182,31 @@ class InDispensabileDaoIntegrationTest {
     }
 
     @Test
+    void findUserByIdFoundAndNotFound() {
+        User u = newUser(dao, "byid@example.it");
+        User loaded = dao.findUserById(u.getId()).orElseThrow();
+        assertEquals("byid@example.it", loaded.getEmail());
+        assertEquals(u.getId(), loaded.getId());
+        assertEquals(Optional.empty(), dao.findUserById(987654));
+    }
+
+    @Test
+    void findUserByIdMapsDietPreferenceAndTemporaryExclusions() throws SQLException {
+        User u = newUser(dao, "diet@example.it");
+        try (java.sql.Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE `user` SET diet_preference = ?, temporary_exclusions = ? WHERE id = ?")) {
+            ps.setString(1, "VEGAN");
+            ps.setString(2, "noci, lattosio");
+            ps.setInt(3, u.getId());
+            ps.executeUpdate();
+        }
+        User loaded = dao.findUserById(u.getId()).orElseThrow();
+        assertEquals("VEGAN", loaded.getDietPreference());
+        assertEquals("noci, lattosio", loaded.getTemporaryExclusions());
+    }
+
+    @Test
     void updatePasswordHashWorksAndUnknownUserFails() {
         User u = newUser(dao, "pw@example.it");
         User other = new User("o", "o@x.it", "N3wP4ss!word");
@@ -312,5 +337,104 @@ class InDispensabileDaoIntegrationTest {
         assertThrows(DataAccessException.class, () -> dao.savePantryItem(p));
         assertEquals(0L, count(db, "SELECT COUNT(*) FROM pantry_item"));
         assertThrows(IllegalArgumentException.class, () -> dao.savePantryItem(null));
+    }
+
+    // ---------------------------------------------------------------- profilo / reset password
+
+    @Test
+    void findUserByResetTokenFoundAndMapped() {
+        User u = newUser(dao, "rt@example.it");
+        u.setResetToken("tok-test-1");
+        u.setResetTokenExpiry(java.time.LocalDateTime.of(2030, 1, 1, 10, 0));
+        dao.saveUser(u);
+        User f = dao.findUserByResetToken("tok-test-1").orElseThrow();
+        assertEquals(u.getId(), f.getId());
+        assertEquals("tok-test-1", f.getResetToken());
+        assertEquals(java.time.LocalDateTime.of(2030, 1, 1, 10, 0), f.getResetTokenExpiry());
+    }
+
+    @Test
+    void findUserByResetTokenAbsentOrNull() {
+        newUser(dao, "rt2@example.it");
+        assertTrue(dao.findUserByResetToken("nope").isEmpty());
+        assertTrue(dao.findUserByResetToken(null).isEmpty());
+        assertTrue(dao.findUserByResetToken("").isEmpty());
+    }
+
+    @Test
+    void updateDietAndExclusionsUpdatesBoth() {
+        User u = newUser(dao, "d1@example.it");
+        dao.updateDietAndExclusions(u.getId(), "VEGAN", "cipolla");
+        User f = dao.findUserById(u.getId()).orElseThrow();
+        assertEquals("VEGAN", f.getDietPreference());
+        assertEquals("cipolla", f.getTemporaryExclusions());
+        assertThrows(DataAccessException.class, () -> dao.updateDietAndExclusions(99999, "VEGAN", null));
+        assertThrows(IllegalArgumentException.class, () -> dao.updateDietAndExclusions(u.getId(), " ", null));
+    }
+
+    @Test
+    void updateDietPreferenceKeepsExclusions() {
+        User u = newUser(dao, "d2@example.it");
+        dao.updateDietAndExclusions(u.getId(), "VEGAN", "aglio");
+        dao.updateDietPreference(u.getId(), "MEDITERRANEAN");
+        User f = dao.findUserById(u.getId()).orElseThrow();
+        assertEquals("MEDITERRANEAN", f.getDietPreference());
+        assertEquals("aglio", f.getTemporaryExclusions());
+        assertThrows(DataAccessException.class, () -> dao.updateDietPreference(99999, "VEGAN"));
+        assertThrows(IllegalArgumentException.class, () -> dao.updateDietPreference(u.getId(), null));
+    }
+
+    @Test
+    void replaceAllergensAndExclusionsCommitsBoth() {
+        User u = newUser(dao, "ra1@example.it");
+        dao.saveAllergens(u.getId(), List.of(allergen("glutine")));
+        dao.replaceAllergensAndExclusions(u.getId(), List.of(allergen("lattosio"), allergen("uova")), "sedano");
+        assertEquals("sedano", dao.findUserById(u.getId()).orElseThrow().getTemporaryExclusions());
+        List<Allergen> now = dao.findAllergensByUser(u.getId());
+        assertEquals(2, now.size());
+        assertEquals("lattosio", now.get(0).getName());
+        assertThrows(IllegalArgumentException.class, () -> dao.replaceAllergensAndExclusions(u.getId(), null, "x"));
+        assertThrows(DataAccessException.class,
+                () -> dao.replaceAllergensAndExclusions(99999, List.of(), "x"));
+    }
+
+    @Test
+    void replaceAllergensAndExclusionsRollsBackOnInvalidAllergen() {
+        User u = newUser(dao, "ra2@example.it");
+        dao.updateDietAndExclusions(u.getId(), "OMNIVORE", "vecchia");
+        dao.saveAllergens(u.getId(), List.of(allergen("glutine")));
+        Allergen tooLong = allergen("x".repeat(300));
+        assertThrows(DataAccessException.class,
+                () -> dao.replaceAllergensAndExclusions(u.getId(), List.of(allergen("nuovo"), tooLong), "nuova"));
+        assertEquals("vecchia", dao.findUserById(u.getId()).orElseThrow().getTemporaryExclusions());
+        List<Allergen> now = dao.findAllergensByUser(u.getId());
+        assertEquals(1, now.size());
+        assertEquals("glutine", now.get(0).getName());
+    }
+
+    @Test
+    void resetPasswordAndClearTokenUpdatesHashAndNullsToken() {
+        User u = newUser(dao, "rp@example.it");
+        u.setResetToken("tok-test-2");
+        u.setResetTokenExpiry(java.time.LocalDateTime.of(2030, 1, 1, 10, 0));
+        dao.saveUser(u);
+        dao.resetPasswordAndClearToken(u.getId(), "hash-test-new");
+        User f = dao.findUserById(u.getId()).orElseThrow();
+        assertEquals("hash-test-new", f.getPassword());
+        assertEquals(null, f.getResetToken());
+        assertEquals(null, f.getResetTokenExpiry());
+        assertTrue(dao.findUserByResetToken("tok-test-2").isEmpty());
+        assertThrows(DataAccessException.class, () -> dao.resetPasswordAndClearToken(99999, "h"));
+        assertThrows(IllegalArgumentException.class, () -> dao.resetPasswordAndClearToken(u.getId(), ""));
+    }
+
+    @Test
+    void setOnboardingCompletedIsIdempotent() {
+        User u = newUser(dao, "ob@example.it");
+        assertFalse(dao.findUserById(u.getId()).orElseThrow().isOnboardingCompleted());
+        dao.setOnboardingCompleted(u.getId());
+        dao.setOnboardingCompleted(u.getId());
+        assertTrue(dao.findUserById(u.getId()).orElseThrow().isOnboardingCompleted());
+        assertThrows(DataAccessException.class, () -> dao.setOnboardingCompleted(99999));
     }
 }

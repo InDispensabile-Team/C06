@@ -47,7 +47,14 @@
             var url = document.body.getAttribute('data-onboarding-url');
             var csrf = document.body.getAttribute('data-ctx') || '';
             if (url) {
-                fetch(csrf + url, { method: 'POST', headers: { 'X-Requested-With': 'fetch' } }).catch(function () { });
+                // POST /profile action=completeOnboarding: 204 se AJAX (X-Requested-With), persiste onboarding_completed
+                fetch(csrf + url, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'action=completeOnboarding'
+                }).then(function (r) {
+                    if (!r.ok && window.console) { console.warn('Onboarding non salvato: HTTP ' + r.status); }
+                }).catch(function (e) { if (window.console) { console.warn('Onboarding non salvato', e); } });
             }
         }
         function show() {

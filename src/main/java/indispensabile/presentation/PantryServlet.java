@@ -60,6 +60,10 @@ public class PantryServlet extends HttpServlet {
             clock = Clock.systemDefaultZone();
         }
         if (control == null) {
+            control = ServletSupport.fromContext(this, AppContextListener.ATTR_PANTRY_CONTROL,
+                    PantryControl.class);
+        }
+        if (control == null) {
             control = new PantryControl(new InDispensabileDAO(), clock);
         }
     }

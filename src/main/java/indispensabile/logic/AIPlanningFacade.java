@@ -1,11 +1,13 @@
 package indispensabile.logic;
 
+import indispensabile.logic.exception.AuthenticationException;
 import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
 import indispensabile.model.Allergen;
 import indispensabile.model.Meal;
 import indispensabile.model.PantryItem;
 import indispensabile.model.RecipeIngredient;
+import indispensabile.model.User;
 import indispensabile.model.WeeklyMenu;
 import indispensabile.persistence.InDispensabileDAO;
 import java.time.Clock;
@@ -96,14 +98,15 @@ public class AIPlanningFacade {
     }
 
     /**
-     * Genera il piano con stile {@link #DEFAULT_DIET} e senza esclusioni temporanee.
+     * Genera il piano con stile ed esclusioni temporanee letti dal profilo utente
+     * (stile del profilo assente -> {@link #DEFAULT_DIET}).
      *
      * @pre userId > 0 (da sessione)
      * @post vedi {@link #generateWeeklyPlan(int, String, String)}
      * @throws ValidationException (nel future) se userId non valido
      */
     public CompletableFuture<WeeklyMenu> generateWeeklyPlan(int userId) {
-        return generateWeeklyPlan(userId, DEFAULT_DIET, null);
+        return generateWeeklyPlan(userId, null, null);
     }
 
     /**
@@ -111,8 +114,8 @@ public class AIPlanningFacade {
      * i piatti con allergeni/esclusioni (fino a {@link #MAX_RETRIES} tentativi) e salva con
      * DAO.saveWeeklyMenu (transazione atomica).
      *
-     * @param dietPreference       codice stile presente in diets.json
-     * @param temporaryExclusions  esclusioni temporanee separate da virgola (nullable)
+     * @param dietPreference       codice stile presente in diets.json; se blank/null si usa quello del profilo
+     * @param temporaryExclusions  esclusioni temporanee separate da virgola; se null o blank si usano quelle del profilo
      * @pre userId > 0 (da sessione), dietPreference presente in diets.json
      * @post future completato con WeeklyMenu persistito (14 meal), senza allergeni dell'utente
      * @throws ValidationException (nel future) se input non valido o allergeni ancora presenti dopo MAX_RETRIES
@@ -124,19 +127,30 @@ public class AIPlanningFacade {
             return CompletableFuture.failedFuture(new ValidationException(INVALID_USER_MESSAGE));
         }
         String diet;
+        String exclusions = temporaryExclusions == null || temporaryExclusions.isBlank() ? null : temporaryExclusions;
         try {
-            if (!authProfileControl.isValidDietStyle(dietPreference)) {
+            String requested = dietPreference;
+            if (requested == null || requested.isBlank() || exclusions == null) {
+                User profile = loadProfile(userId);
+                if (requested == null || requested.isBlank()) {
+                    String profileDiet = profile == null ? null : profile.getDietPreference();
+                    requested = profileDiet == null || profileDiet.isBlank() ? DEFAULT_DIET : profileDiet;
+                }
+                if (exclusions == null && profile != null) {
+                    exclusions = profile.getTemporaryExclusions();
+                }
+            }
+            if (!authProfileControl.isValidDietStyle(requested)) {
                 return CompletableFuture.failedFuture(new ValidationException(INVALID_DIET_MESSAGE));
             }
-            diet = dietPreference.trim();
-        } catch (DataAccessException e) {
+            diet = requested.trim();
+        } catch (DataAccessException | ValidationException e) {
             return CompletableFuture.failedFuture(e);
         }
         final String dietCode = diet;
-        // TODO(GPR): dopo il merge di GPR, dietCode e temporaryExclusions devono poter derivare dal profilo
-        // utente (AuthProfileControl: stile alimentare preferito ed esclusioni salvate) quando non indicati.
+        final String exclusionsFinal = exclusions;
         CompletableFuture<WeeklyMenu> future = CompletableFuture
-                .supplyAsync(() -> doGenerate(userId, dietCode, temporaryExclusions), executor);
+                .supplyAsync(() -> doGenerate(userId, dietCode, exclusionsFinal), executor);
         CompletableFuture<WeeklyMenu> timed = new CompletableFuture<>();
         future.whenComplete((menu, error) -> {
             if (error != null) {
@@ -163,6 +177,14 @@ public class AIPlanningFacade {
      */
     public List<String> getDietStyleCodes() {
         return authProfileControl.getDietStyleCodes();
+    }
+
+    private User loadProfile(int userId) {
+        try {
+            return authProfileControl.getDietaryProfile(userId);
+        } catch (AuthenticationException e) {
+            throw new ValidationException(INVALID_USER_MESSAGE);
+        }
     }
 
     private static WeeklyMenu rethrowDomain(Throwable t) {

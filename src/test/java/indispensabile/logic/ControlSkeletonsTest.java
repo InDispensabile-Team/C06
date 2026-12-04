@@ -27,11 +27,6 @@ class ControlSkeletonsTest {
     private final AIPlanningFacade facade = new AIPlanningFacade(auth, pantry, engine, dao, clock);
     private final MealPlanControl mealPlan = new MealPlanControl(dao, facade, clock);
 
-    private static void assertTodo(org.junit.jupiter.api.function.Executable e) {
-        UnsupportedOperationException ex = assertThrows(UnsupportedOperationException.class, e);
-        assertEquals("TODO Onda 1", ex.getMessage());
-    }
-
     @Test
     void constructorsRejectNull() {
         assertThrows(IllegalArgumentException.class, () -> new AuthProfileControl(null, clock));

@@ -29,7 +29,6 @@ abstract class AuthServletBase extends HttpServlet {
     static final String ATTR_ERROR = "error";
     static final String ATTR_SUCCESS = "success";
     static final String DB_ERROR_MESSAGE = "Errore di autenticazione: riprovare piu' tardi";
-    static final String UNAVAILABLE_MESSAGE = "Funzione non ancora disponibile";
     static final String MSG_PASSWORD_MISMATCH = "Le password non coincidono";
 
     protected transient AuthProfileControl control;
@@ -50,6 +49,10 @@ abstract class AuthServletBase extends HttpServlet {
 
     @Override
     public void init() {
+        if (control == null) {
+            control = ServletSupport.fromContext(this, AppContextListener.ATTR_AUTH_PROFILE_CONTROL,
+                    AuthProfileControl.class);
+        }
         if (control == null) {
             control = new AuthProfileControl(new InDispensabileDAO(), Clock.systemDefaultZone());
         }
@@ -78,8 +81,6 @@ abstract class AuthServletBase extends HttpServlet {
             forwardWithError(req, resp, view, e.getMessage());
         } catch (DataAccessException e) {
             forwardWithError(req, resp, view, DB_ERROR_MESSAGE);
-        } catch (UnsupportedOperationException e) {
-            forwardWithError(req, resp, view, UNAVAILABLE_MESSAGE);
         }
     }
 }

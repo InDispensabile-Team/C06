@@ -6,8 +6,10 @@ import static indispensabile.presentation.ServletSupport.safeRedirect;
 import static indispensabile.presentation.ServletSupport.sessionUserId;
 
 import indispensabile.logic.AuthProfileControl;
+import indispensabile.logic.exception.AuthenticationException;
 import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
+import indispensabile.model.User;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,7 +19,8 @@ import java.util.List;
 
 /**
  * Servlet /profile (UC_GPR_*). Lo userId proviene solo dalla sessione.
- * Azioni POST: updateDiet (param dietPreference), setExclusions (param allergens[], temporaryExclusions).
+ * Azioni POST: updateDiet (param dietPreference), setExclusions (param allergens[], temporaryExclusions),
+ * completeOnboarding (nessun parametro; AJAX -> 204 senza redirect, altrimenti redirect PRG a /profile).
  */
 @WebServlet("/profile")
 public class ProfileServlet extends AuthServletBase {
@@ -28,6 +31,7 @@ public class ProfileServlet extends AuthServletBase {
     static final String PROFILE_PATH = "/profile";
     static final String MSG_DIET_UPDATED = "Stile alimentare aggiornato";
     static final String MSG_EXCLUSIONS_UPDATED = "Allergeni ed esclusioni aggiornati";
+    static final String ATTR_ONBOARDING_COMPLETED = "onboardingCompleted";
     static final String MSG_INVALID_ACTION = "Azione non valida";
 
     /** Costruttore di produzione: wiring lazy in init(). */
@@ -42,7 +46,8 @@ public class ProfileServlet extends AuthServletBase {
 
     /**
      * @pre sessione autenticata
-     * @post forward alla view con attributi allergens e dietStyles (da diets.json)
+     * @post forward alla view con attributi allergens, dietStyles (da diets.json), currentDiet (String, puo'
+     *       essere null se non impostata) e temporaryExclusions (String, mai null)
      */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
@@ -55,7 +60,11 @@ public class ProfileServlet extends AuthServletBase {
         try {
             req.setAttribute("allergens", control.getUserAllergens(userId));
             req.setAttribute("dietStyles", control.getDietStyleCodes());
-        } catch (ValidationException e) {
+            User profile = control.getDietaryProfile(userId);
+            req.setAttribute("currentDiet", profile.getDietPreference());
+            String exclusions = profile.getTemporaryExclusions();
+            req.setAttribute("temporaryExclusions", exclusions == null ? "" : exclusions);
+        } catch (ValidationException | AuthenticationException e) {
             req.setAttribute(ATTR_ERROR, e.getMessage());
         } catch (DataAccessException e) {
             req.setAttribute(ATTR_ERROR, DB_ERROR_MESSAGE);
@@ -81,17 +90,48 @@ public class ProfileServlet extends AuthServletBase {
                 handleUpdateDiet(req, session, userId);
             } else if ("setExclusions".equals(action)) {
                 handleSetExclusions(req, session, userId);
+            } else if ("completeOnboarding".equals(action)) {
+                handleCompleteOnboarding(req, resp, session, userId);
+                return;
             } else {
                 session.setAttribute(ATTR_ERROR, MSG_INVALID_ACTION);
             }
-        } catch (ValidationException e) {
+        } catch (ValidationException | AuthenticationException e) {
             session.setAttribute(ATTR_ERROR, e.getMessage());
         } catch (DataAccessException e) {
             session.setAttribute(ATTR_ERROR, DB_ERROR_MESSAGE);
-        } catch (UnsupportedOperationException e) {
-            session.setAttribute(ATTR_ERROR, UNAVAILABLE_MESSAGE); // TODO Onda 1: findUserById
         }
         safeRedirect(resp, req.getContextPath() + PROFILE_PATH);
+    }
+
+    private void handleCompleteOnboarding(HttpServletRequest req, HttpServletResponse resp, HttpSession session,
+                                          int userId) {
+        boolean ajax = AuthFilter.isAjaxRequest(req.getHeader("X-Requested-With"), req.getHeader("Accept"));
+        try {
+            control.completeOnboarding(userId);
+            session.setAttribute(ATTR_ONBOARDING_COMPLETED, Boolean.TRUE);
+        } catch (ValidationException | AuthenticationException e) {
+            session.setAttribute(ATTR_ERROR, e.getMessage());
+            failOnboarding(req, resp, ajax, HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        } catch (DataAccessException e) {
+            session.setAttribute(ATTR_ERROR, DB_ERROR_MESSAGE);
+            failOnboarding(req, resp, ajax, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            return;
+        }
+        if (ajax) {
+            resp.setStatus(HttpServletResponse.SC_NO_CONTENT);
+        } else {
+            safeRedirect(resp, req.getContextPath() + PROFILE_PATH);
+        }
+    }
+
+    private static void failOnboarding(HttpServletRequest req, HttpServletResponse resp, boolean ajax, int status) {
+        if (ajax) {
+            resp.setStatus(status);
+        } else {
+            safeRedirect(resp, req.getContextPath() + PROFILE_PATH);
+        }
     }
 
     private void handleUpdateDiet(HttpServletRequest req, HttpSession session, int userId) {
