@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Test di {@link ResetPasswordServlet}.
  *
  * <p>Category Partition: password/conferma (uguali | diverse | null); esito control (successo |
- * ValidationException | DataAccessException | UnsupportedOperationException).
+ * ValidationException | DataAccessException); GET con token (valorizzato | assente).
  */
 class ResetPasswordServletTest extends AuthServletTestBase {
 
@@ -32,6 +32,16 @@ class ResetPasswordServletTest extends AuthServletTestBase {
     void get_forwardsToView() throws Exception {
         RequestDispatcher rd = dispatcher(ResetPasswordServlet.VIEW);
         servlet().doGet(req, resp);
+        verify(rd).forward(req, resp);
+        verify(req).setAttribute("token", "");
+    }
+
+    @Test
+    void get_withToken_prefillsTokenAttribute() throws Exception {
+        params("token", "tok-dummy");
+        RequestDispatcher rd = dispatcher(ResetPasswordServlet.VIEW);
+        servlet().doGet(req, resp);
+        verify(req).setAttribute("token", "tok-dummy");
         verify(rd).forward(req, resp);
     }
 
@@ -59,8 +69,7 @@ class ResetPasswordServletTest extends AuthServletTestBase {
     static Stream<Arguments> failures() {
         return Stream.of(
                 Arguments.of(new ValidationException("token scaduto"), "token scaduto"),
-                Arguments.of(new DataAccessException("db"), AuthServletBase.DB_ERROR_MESSAGE),
-                Arguments.of(new UnsupportedOperationException(), AuthServletBase.UNAVAILABLE_MESSAGE));
+                Arguments.of(new DataAccessException("db"), AuthServletBase.DB_ERROR_MESSAGE));
     }
 
     @ParameterizedTest

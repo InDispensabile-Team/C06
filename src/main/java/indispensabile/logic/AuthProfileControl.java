@@ -30,10 +30,13 @@ import org.mindrot.jbcrypt.BCrypt;
 /**
  * Controller di autenticazione e profilo (UC_GPR_*).
  * Lo userId e' sempre quello letto dalla sessione HTTP dalla Servlet.
- * I metodi che richiedono query DAO oggi assenti (resetPassword, getDietaryProfile,
- * updateDietPreference, setExclusions) restano "TODO Onda 1".
+ * Tutti i metodi sono implementati (registrazione, login con lockout, recupero/reset password,
+ * profilo alimentare, esclusioni, onboarding).
  */
 public class AuthProfileControl {
+
+    /** Messaggio per utente inesistente in lettura profilo. */
+    static final String MSG_USER_NOT_FOUND = "Utente non trovato";
 
     /** Costo BCrypt (ODG_06). */
     static final int BCRYPT_COST = 12;
@@ -47,6 +50,10 @@ public class AuthProfileControl {
     static final String MSG_INVALID_EMAIL = "Indirizzo email non valido";
     static final String MSG_INVALID_USERNAME = "Username obbligatorio (max 50 caratteri)";
     static final String MSG_INVALID_USER_ID = "Utente non valido";
+    static final String MSG_INVALID_DIET = "Stile alimentare non valido";
+    /** Messaggio unico per token assente, inesistente o scaduto (non rivela quale caso). */
+    static final String MSG_INVALID_RESET_TOKEN = "Link di reimpostazione non valido o scaduto";
+    static final int MAX_TEMPORARY_EXCLUSIONS_LENGTH = 1000;
     static final String DIETS_RESOURCE = "/diets.json";
 
     private static final int MAX_USERNAME_LENGTH = 50;
@@ -183,11 +190,23 @@ public class AuthProfileControl {
      *
      * @pre token e newPassword non null
      * @post password aggiornata (jBCrypt) e token invalidato
-     * @throws indispensabile.logic.exception.ValidationException se token scaduto/non valido o password debole
+     * @throws indispensabile.logic.exception.ValidationException se token null/blank/inesistente/scaduto
+     *         (stesso messaggio generico {@link #MSG_INVALID_RESET_TOKEN}) o password debole
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public void resetPassword(String token, String newPassword) {
-        throw new UnsupportedOperationException("TODO Onda 1");
+        if (token == null || token.isBlank()) {
+            throw new ValidationException(MSG_INVALID_RESET_TOKEN);
+        }
+        User user = dao.findUserByResetToken(token.trim())
+                .orElseThrow(() -> new ValidationException(MSG_INVALID_RESET_TOKEN));
+        LocalDateTime expiry = user.getResetTokenExpiry();
+        if (expiry == null || !expiry.isAfter(LocalDateTime.now(clock))) {
+            throw new ValidationException(MSG_INVALID_RESET_TOKEN);
+        }
+        passwordValidator.validate(newPassword);
+        dao.resetPasswordAndClearToken(user.getId(),
+                BCrypt.hashpw(newPassword, BCrypt.gensalt(BCRYPT_COST)));
     }
 
     /**
@@ -199,7 +218,8 @@ public class AuthProfileControl {
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public User getDietaryProfile(int userId) {
-        throw new UnsupportedOperationException("TODO Onda 1");
+        return dao.findUserById(userId)
+                .orElseThrow(() -> new AuthenticationException(MSG_USER_NOT_FOUND));
     }
 
     /**
@@ -211,19 +231,48 @@ public class AuthProfileControl {
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public void updateDietPreference(int userId, String dietPreference) {
-        throw new UnsupportedOperationException("TODO Onda 1");
+        requireValidUserId(userId);
+        if (!isValidDietStyle(dietPreference)) {
+            throw new ValidationException(MSG_INVALID_DIET);
+        }
+        dao.updateDietPreference(userId, dietPreference.trim());
+    }
+
+    /**
+     * Segna completato l'onboarding dell'utente di sessione (idempotente).
+     *
+     * @pre userId > 0 (da sessione)
+     * @post user.onboarding_completed = TRUE
+     * @throws indispensabile.logic.exception.ValidationException se userId non valido
+     * @throws indispensabile.logic.exception.DataAccessException se utente inesistente o errore DB
+     */
+    public void completeOnboarding(int userId) {
+        requireValidUserId(userId);
+        dao.setOnboardingCompleted(userId);
     }
 
     /**
      * Imposta allergeni permanenti ed esclusioni temporanee.
      *
-     * @pre userId > 0, allergens e temporaryExclusions non null (possono essere vuoti)
+     * Gli allergeni sono normalizzati come in registrazione (trim, scarto blank, deduplica);
+     * una lista null o vuota rimuove tutti gli allergeni. Le esclusioni temporanee null/blank sono
+     * normalizzate a {@code null} (colonna NULL = nessuna esclusione; la Facade IA in tal caso
+     * ripiega sul profilo); altrimenti sono salvate con trim.
+     *
+     * @pre userId > 0 (da sessione)
      * @post allergeni sostituiti e temporary_exclusions aggiornate (atomico)
      * @throws indispensabile.logic.exception.ValidationException se valori non validi
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public void setExclusions(int userId, List<String> allergens, String temporaryExclusions) {
-        throw new UnsupportedOperationException("TODO Onda 1");
+        requireValidUserId(userId);
+        List<Allergen> entities = toAllergenEntities(allergens);
+        String exclusions = temporaryExclusions == null || temporaryExclusions.isBlank()
+                ? null : temporaryExclusions.trim();
+        if (exclusions != null && exclusions.length() > MAX_TEMPORARY_EXCLUSIONS_LENGTH) {
+            throw new ValidationException("Esclusioni temporanee troppo lunghe");
+        }
+        dao.replaceAllergensAndExclusions(userId, entities, exclusions);
     }
 
     /**
@@ -280,6 +329,12 @@ public class AuthProfileControl {
             throw new AccountLockedException(user.getLockoutUntil());
         }
         throw new AuthenticationException(MSG_INVALID_CREDENTIALS);
+    }
+
+    private static void requireValidUserId(int userId) {
+        if (userId <= 0) {
+            throw new ValidationException(MSG_INVALID_USER_ID);
+        }
     }
 
     private static String requireValidEmail(String email) {

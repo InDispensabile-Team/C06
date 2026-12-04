@@ -69,6 +69,11 @@ public class MealPlanServlet extends HttpServlet {
     @Override
     public void init() {
         if (control == null) {
+            control = ServletSupport.fromContext(this, AppContextListener.ATTR_MEAL_PLAN_CONTROL,
+                    MealPlanControl.class);
+            // dal contesto: gli Observer sono gia' registrati dal listener (nessun attach qui)
+        }
+        if (control == null) {
             Clock clock = Clock.systemDefaultZone();
             InDispensabileDAO dao = new InDispensabileDAO();
             AuthProfileControl auth = new AuthProfileControl(dao, clock);

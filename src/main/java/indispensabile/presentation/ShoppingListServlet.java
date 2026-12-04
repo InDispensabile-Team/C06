@@ -57,6 +57,10 @@ public class ShoppingListServlet extends HttpServlet {
     @Override
     public void init() throws ServletException {
         if (control == null) {
+            control = ServletSupport.fromContext(this, AppContextListener.ATTR_SHOPPING_LIST_CONTROL,
+                    ShoppingListControl.class);
+        }
+        if (control == null) {
             control = new ShoppingListControl(new InDispensabileDAO(), Clock.systemDefaultZone());
         }
     }

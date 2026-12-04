@@ -26,9 +26,11 @@ public class ResetPasswordServlet extends AuthServletBase {
         super(control);
     }
 
-    /** @post forward al form (il token e' letto dalla JSP da param.token) */
+    /** @post forward al form con attributo request "token" precompilato da param token (mai null) */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
+        String token = req.getParameter("token");
+        req.setAttribute("token", token == null ? "" : token);
         safeForward(req, resp, VIEW);
     }
 

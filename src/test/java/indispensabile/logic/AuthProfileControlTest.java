@@ -506,15 +506,171 @@ class AuthProfileControlTest {
     }
 
     @Test
-    void todoMethodsThrowUnsupportedOperation() {
-        List<org.junit.jupiter.api.function.Executable> calls = List.of(
-                () -> control.resetPassword("test-dummy-token", RAW_PASSWORD),
-                () -> control.getDietaryProfile(1),
-                () -> control.updateDietPreference(1, "VEGAN"),
-                () -> control.setExclusions(1, List.of(), ""));
-        for (org.junit.jupiter.api.function.Executable call : calls) {
-            UnsupportedOperationException ex = assertThrows(UnsupportedOperationException.class, call);
-            assertEquals("TODO Onda 1", ex.getMessage());
+    void getDietaryProfileReturnsUserWhenFound() {
+        User u = new User();
+        u.setDietPreference("VEGAN");
+        when(dao.findUserById(7)).thenReturn(Optional.of(u));
+        assertSame(u, control.getDietaryProfile(7));
+    }
+
+    @Test
+    void getDietaryProfileThrowsWhenUserMissing() {
+        when(dao.findUserById(99)).thenReturn(Optional.empty());
+        assertThrows(AuthenticationException.class, () -> control.getDietaryProfile(99));
+    }
+
+    // ---------- updateDietPreference ----------
+
+    @ParameterizedTest(name = "[{index}] dieta=''{0}'' valida={1}")
+    @CsvSource(value = {"VEGAN,true", "' OMNIVORE ',true", "PALEO,false", "'',false", "'  ',false", "NIL,false"},
+            nullValues = "NIL")
+    void updateDietPreferencePartitions(String diet, boolean valid) {
+        if (valid) {
+            control.updateDietPreference(7, diet);
+            verify(dao).updateDietPreference(7, diet.trim());
+        } else {
+            assertThrows(ValidationException.class, () -> control.updateDietPreference(7, diet));
+            verify(dao, never()).updateDietPreference(anyInt(), any());
         }
+    }
+
+    @Test
+    void updateDietPreferenceInvalidUserIdRejected() {
+        assertThrows(ValidationException.class, () -> control.updateDietPreference(0, "VEGAN"));
+    }
+
+    @Test
+    void updateDietPreferencePropagatesDataAccessException() {
+        org.mockito.Mockito.doThrow(new DataAccessException("db")).when(dao).updateDietPreference(7, "VEGAN");
+        assertThrows(DataAccessException.class, () -> control.updateDietPreference(7, "VEGAN"));
+    }
+
+    // ---------- setExclusions ----------
+    // Allergeni: {null, vuota, validi, con blank/duplicati, nome >100}; esclusioni: {null, blank, valorizzate, >1000}
+
+    @Test
+    void setExclusionsNormalizesAllergensAndTrimsExclusions() {
+        control.setExclusions(7, Arrays.asList(" noci ", "", "noci", null, "latte"), "  funghi ");
+        ArgumentCaptor<List<Allergen>> cap = ArgumentCaptor.forClass(List.class);
+        verify(dao).replaceAllergensAndExclusions(org.mockito.ArgumentMatchers.eq(7), cap.capture(),
+                org.mockito.ArgumentMatchers.eq("funghi"));
+        assertEquals(List.of("noci", "latte"), cap.getValue().stream().map(Allergen::getName).toList());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"NIL", "''", "'   '"}, nullValues = "NIL")
+    void setExclusionsBlankTemporaryExclusionsBecomeNull(String blank) {
+        control.setExclusions(7, List.of(), blank);
+        verify(dao).replaceAllergensAndExclusions(7, List.of(), null);
+    }
+
+    @Test
+    void setExclusionsNullAllergensMeansEmpty() {
+        control.setExclusions(7, null, "x");
+        verify(dao).replaceAllergensAndExclusions(7, List.of(), "x");
+    }
+
+    @Test
+    void setExclusionsTooLongAllergenRejected() {
+        List<String> tooLong = List.of("a".repeat(101));
+        assertThrows(ValidationException.class, () -> control.setExclusions(7, tooLong, "x"));
+        verify(dao, never()).replaceAllergensAndExclusions(anyInt(), anyList(), any());
+    }
+
+    @Test
+    void setExclusionsBoundaryLengths() {
+        control.setExclusions(7, List.of("a".repeat(100)), "e".repeat(1000));
+        verify(dao).replaceAllergensAndExclusions(org.mockito.ArgumentMatchers.eq(7), anyList(),
+                org.mockito.ArgumentMatchers.eq("e".repeat(1000)));
+        String tooLong = "e".repeat(1001);
+        assertThrows(ValidationException.class, () -> control.setExclusions(7, List.of(), tooLong));
+    }
+
+    @Test
+    void setExclusionsInvalidUserIdRejected() {
+        assertThrows(ValidationException.class, () -> control.setExclusions(-1, List.of(), "x"));
+    }
+
+    // ---------- completeOnboarding ----------
+
+    @ParameterizedTest
+    @CsvSource({"7,true", "1,true", "0,false", "-5,false"})
+    void completeOnboardingPartitions(int userId, boolean valid) {
+        if (valid) {
+            control.completeOnboarding(userId);
+            verify(dao).setOnboardingCompleted(userId);
+        } else {
+            assertThrows(ValidationException.class, () -> control.completeOnboarding(userId));
+            verify(dao, never()).setOnboardingCompleted(anyInt());
+        }
+    }
+
+    // ---------- resetPassword ----------
+    // Token: {null, blank, inesistente, scaduto (expiry null | < now | == now), valido (expiry > now)}
+    // Password: {debole, valida}. Messaggio unico per tutti i casi di token non utilizzabile.
+
+    private User userWithToken(LocalDateTime expiry) {
+        User u = userWith(0, null);
+        u.setResetToken("test-dummy-token");
+        u.setResetTokenExpiry(expiry);
+        return u;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void resetPasswordBlankOrNullTokenRejected(String token) {
+        ValidationException e = assertThrows(ValidationException.class,
+                () -> control.resetPassword(token, RAW_PASSWORD));
+        assertEquals(AuthProfileControl.MSG_INVALID_RESET_TOKEN, e.getMessage());
+        assertThrows(ValidationException.class, () -> control.resetPassword(null, RAW_PASSWORD));
+        verify(dao, never()).resetPasswordAndClearToken(anyInt(), any());
+    }
+
+    @Test
+    void resetPasswordUnknownTokenRejectedWithGenericMessage() {
+        when(dao.findUserByResetToken("test-dummy-token")).thenReturn(Optional.empty());
+        ValidationException e = assertThrows(ValidationException.class,
+                () -> control.resetPassword("test-dummy-token", RAW_PASSWORD));
+        assertEquals(AuthProfileControl.MSG_INVALID_RESET_TOKEN, e.getMessage());
+        verify(dao, never()).resetPasswordAndClearToken(anyInt(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 0})
+    void resetPasswordExpiredTokenRejected(long minutesFromNow) {
+        when(dao.findUserByResetToken("test-dummy-token"))
+                .thenReturn(Optional.of(userWithToken(T0.plusMinutes(minutesFromNow))));
+        ValidationException e = assertThrows(ValidationException.class,
+                () -> control.resetPassword("test-dummy-token", RAW_PASSWORD));
+        assertEquals(AuthProfileControl.MSG_INVALID_RESET_TOKEN, e.getMessage());
+        verify(dao, never()).resetPasswordAndClearToken(anyInt(), any());
+    }
+
+    @Test
+    void resetPasswordNullExpiryRejected() {
+        when(dao.findUserByResetToken("test-dummy-token")).thenReturn(Optional.of(userWithToken(null)));
+        ValidationException e = assertThrows(ValidationException.class,
+                () -> control.resetPassword("test-dummy-token", RAW_PASSWORD));
+        assertEquals(AuthProfileControl.MSG_INVALID_RESET_TOKEN, e.getMessage());
+    }
+
+    @Test
+    void resetPasswordWeakPasswordRejectedAndNothingSaved() {
+        when(dao.findUserByResetToken("test-dummy-token"))
+                .thenReturn(Optional.of(userWithToken(T0.plusMinutes(1))));
+        assertThrows(ValidationException.class, () -> control.resetPassword("test-dummy-token", "weak"));
+        assertThrows(ValidationException.class, () -> control.resetPassword("test-dummy-token", null));
+        verify(dao, never()).resetPasswordAndClearToken(anyInt(), any());
+    }
+
+    @Test
+    void resetPasswordValidTokenStoresBcryptHash() {
+        when(dao.findUserByResetToken("test-dummy-token"))
+                .thenReturn(Optional.of(userWithToken(T0.plusMinutes(1))));
+        control.resetPassword(" test-dummy-token ", RAW_PASSWORD);
+        ArgumentCaptor<String> hash = ArgumentCaptor.forClass(String.class);
+        verify(dao).resetPasswordAndClearToken(org.mockito.ArgumentMatchers.eq(7), hash.capture());
+        assertTrue(BCrypt.checkpw(RAW_PASSWORD, hash.getValue()));
+        assertTrue(hash.getValue().startsWith("$2a$12$"));
     }
 }

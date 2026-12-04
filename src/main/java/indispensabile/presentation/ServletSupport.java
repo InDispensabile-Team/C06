@@ -23,6 +23,19 @@ final class ServletSupport {
     private ServletSupport() {
     }
 
+    /**
+     * Legge un Controller condiviso dal ServletContext.
+     *
+     * @return l'istanza, o null se la Servlet non e' inizializzata o l'attributo e' assente/di altro tipo
+     */
+    static <T> T fromContext(jakarta.servlet.GenericServlet servlet, String attr, Class<T> type) {
+        if (servlet.getServletConfig() == null) {
+            return null;
+        }
+        Object value = servlet.getServletContext().getAttribute(attr);
+        return type.isInstance(value) ? type.cast(value) : null;
+    }
+
     /** @return lo userId della sessione corrente, o null se assente/non valido (mai dai parametri HTTP). */
     static Integer sessionUserId(HttpServletRequest req) {
         HttpSession session = req.getSession(false);

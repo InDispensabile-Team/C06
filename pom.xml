@@ -113,6 +113,21 @@
                 <version>3.5.1</version>
             </plugin>
 
+            <!-- Failsafe: esegue le classi *IT.java in fase integration-test/verify (Test Plan 6.2) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.1</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- JaCoCo: Code Coverage automatica ad ogni 'mvn test' -->
             <plugin>
                 <groupId>org.jacoco</groupId>

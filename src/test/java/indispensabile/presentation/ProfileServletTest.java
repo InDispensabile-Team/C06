@@ -11,15 +11,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import indispensabile.logic.exception.AuthenticationException;
 import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
 import indispensabile.model.Allergen;
+import indispensabile.model.User;
 import jakarta.servlet.RequestDispatcher;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -28,7 +31,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * <p>Category Partition: sessione (assente | senza userId | valida); metodo (GET | POST); azione (updateDiet |
  * setExclusions con/senza allergeni | sconosciuta | null); esito control (successo | ValidationException |
- * DataAccessException | UnsupportedOperationException). Vincolo: senza sessione control mai invocato.
+ * DataAccessException); completeOnboarding (AJAX: X-Requested-With | Accept json | nessuno; esito ok | errore).
+ * Vincolo: senza sessione control mai invocato.
  */
 class ProfileServletTest extends AuthServletTestBase {
 
@@ -64,13 +68,86 @@ class ProfileServletTest extends AuthServletTestBase {
         List<String> diets = List.of("MEDITERRANEAN");
         when(control.getUserAllergens(SESSION_USER)).thenReturn(allergens);
         when(control.getDietStyleCodes()).thenReturn(diets);
+        User profile = new User();
+        profile.setDietPreference("VEGAN");
+        profile.setTemporaryExclusions("funghi");
+        when(control.getDietaryProfile(SESSION_USER)).thenReturn(profile);
         when(session.getAttribute("error")).thenReturn("flash");
         RequestDispatcher rd = dispatcher(ProfileServlet.VIEW);
         servlet().doGet(req, resp);
         verify(req).setAttribute("allergens", allergens);
         verify(req).setAttribute("dietStyles", diets);
+        verify(req).setAttribute("currentDiet", "VEGAN");
+        verify(req).setAttribute("temporaryExclusions", "funghi");
         verify(req).setAttribute("error", "flash");
         verify(rd).forward(req, resp);
+    }
+
+    @Test
+    void get_nullExclusions_exposedAsEmptyString() throws Exception {
+        authenticated();
+        when(control.getUserAllergens(SESSION_USER)).thenReturn(List.of());
+        when(control.getDietaryProfile(SESSION_USER)).thenReturn(new User());
+        RequestDispatcher rd = dispatcher(ProfileServlet.VIEW);
+        servlet().doGet(req, resp);
+        verify(req).setAttribute("temporaryExclusions", "");
+        verify(req).setAttribute("currentDiet", "OMNIVORE");
+        verify(rd).forward(req, resp);
+    }
+
+    @Test
+    void get_profileNotFound_setsError() throws Exception {
+        authenticated();
+        when(control.getDietaryProfile(SESSION_USER)).thenThrow(new AuthenticationException("Utente non trovato"));
+        RequestDispatcher rd = dispatcher(ProfileServlet.VIEW);
+        servlet().doGet(req, resp);
+        verify(req).setAttribute("error", "Utente non trovato");
+        verify(rd).forward(req, resp);
+    }
+
+    @Test
+    void post_completeOnboarding_nonAjax_redirectsPrg() throws Exception {
+        authenticated();
+        params("action", "completeOnboarding");
+        servlet().doPost(req, resp);
+        verify(control).completeOnboarding(SESSION_USER);
+        verify(session).setAttribute("onboardingCompleted", Boolean.TRUE);
+        verify(resp).sendRedirect(CTX + "/profile");
+        verify(resp, never()).setStatus(204);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"X-Requested-With,XMLHttpRequest", "Accept,application/json"})
+    void post_completeOnboarding_ajax_returns204(String header, String value) throws Exception {
+        authenticated();
+        params("action", "completeOnboarding");
+        when(req.getHeader(header)).thenReturn(value);
+        servlet().doPost(req, resp);
+        verify(control).completeOnboarding(SESSION_USER);
+        verify(session).setAttribute("onboardingCompleted", Boolean.TRUE);
+        verify(resp).setStatus(204);
+        verify(resp, never()).sendRedirect(any());
+    }
+
+    @Test
+    void post_completeOnboarding_dbError_ajax_returns500() throws Exception {
+        authenticated();
+        params("action", "completeOnboarding");
+        when(req.getHeader("X-Requested-With")).thenReturn("XMLHttpRequest");
+        doThrow(new DataAccessException("db")).when(control).completeOnboarding(anyInt());
+        servlet().doPost(req, resp);
+        verify(resp).setStatus(500);
+        verify(session, never()).setAttribute("onboardingCompleted", Boolean.TRUE);
+    }
+
+    @Test
+    void post_completeOnboarding_validationError_nonAjax_flashesAndRedirects() throws Exception {
+        authenticated();
+        params("action", "completeOnboarding");
+        doThrow(new ValidationException("Utente non valido")).when(control).completeOnboarding(anyInt());
+        servlet().doPost(req, resp);
+        verify(session).setAttribute("error", "Utente non valido");
+        verify(resp).sendRedirect(CTX + "/profile");
     }
 
     static Stream<Arguments> getFailures() {
@@ -143,8 +220,7 @@ class ProfileServletTest extends AuthServletTestBase {
     static Stream<Arguments> postFailures() {
         return Stream.of(
                 Arguments.of(new ValidationException("stile non valido"), "stile non valido"),
-                Arguments.of(new DataAccessException("db"), AuthServletBase.DB_ERROR_MESSAGE),
-                Arguments.of(new UnsupportedOperationException(), AuthServletBase.UNAVAILABLE_MESSAGE));
+                Arguments.of(new DataAccessException("db"), AuthServletBase.DB_ERROR_MESSAGE));
     }
 
     @ParameterizedTest

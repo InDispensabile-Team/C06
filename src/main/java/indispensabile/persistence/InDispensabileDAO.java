@@ -292,6 +292,126 @@ public class InDispensabileDAO {
     }
 
     /**
+     * Cerca un utente per token di reset password (la scadenza e' verificata dal Controller).
+     *
+     * @pre nessuna
+     * @post nessuna modifica
+     * @return l'utente oppure Optional.empty() se token nullo/vuoto o non trovato
+     * @throws DataAccessException se la query fallisce
+     */
+    public Optional<User> findUserByResetToken(String token) {
+        if (token == null || token.isEmpty()) {
+            return Optional.empty();
+        }
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM `user` WHERE reset_token = ?")) {
+            ps.setString(1, token);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapUser(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nella ricerca utente per token di reset", e);
+        }
+    }
+
+    /**
+     * Aggiorna dieta ed esclusioni temporanee dell'utente.
+     *
+     * @pre userId &gt; 0 esistente, dietPreference non vuota
+     * @post diet_preference e temporary_exclusions aggiornati
+     * @throws IllegalArgumentException se dietPreference nulla/vuota
+     * @throws DataAccessException se l'utente non esiste o errore SQL
+     */
+    public void updateDietAndExclusions(int userId, String dietPreference, String temporaryExclusions) {
+        requireDiet(dietPreference);
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE `user` SET diet_preference = ?, temporary_exclusions = ? WHERE id = ?")) {
+            ps.setString(1, dietPreference.trim());
+            ps.setString(2, temporaryExclusions);
+            ps.setInt(3, userId);
+            if (ps.executeUpdate() == 0) {
+                throw new DataAccessException("Utente inesistente: id=" + userId);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nell'aggiornamento di dieta ed esclusioni", e);
+        }
+    }
+
+    /**
+     * Aggiorna solo la preferenza dietetica dell'utente.
+     *
+     * @pre userId &gt; 0 esistente, dietPreference non vuota
+     * @post diet_preference aggiornato
+     * @throws IllegalArgumentException se dietPreference nulla/vuota
+     * @throws DataAccessException se l'utente non esiste o errore SQL
+     */
+    public void updateDietPreference(int userId, String dietPreference) {
+        requireDiet(dietPreference);
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE `user` SET diet_preference = ? WHERE id = ?")) {
+            ps.setString(1, dietPreference.trim());
+            ps.setInt(2, userId);
+            if (ps.executeUpdate() == 0) {
+                throw new DataAccessException("Utente inesistente: id=" + userId);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nell'aggiornamento della dieta", e);
+        }
+    }
+
+    private static void requireDiet(String dietPreference) {
+        if (dietPreference == null || dietPreference.isBlank()) {
+            throw new IllegalArgumentException("dietPreference non puo' essere vuota");
+        }
+    }
+
+    /**
+     * Imposta il nuovo hash e invalida il token di reset in un solo statement.
+     *
+     * @pre userId &gt; 0 esistente, passwordHash non vuoto (hash BCrypt)
+     * @post password aggiornata, reset_token e reset_token_expiry NULL
+     * @throws IllegalArgumentException se passwordHash nullo/vuoto
+     * @throws DataAccessException se l'utente non esiste o errore SQL
+     */
+    public void resetPasswordAndClearToken(int userId, String passwordHash) {
+        if (passwordHash == null || passwordHash.isEmpty()) {
+            throw new IllegalArgumentException("passwordHash non puo' essere vuoto");
+        }
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE `user` SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE id = ?")) {
+            ps.setString(1, passwordHash);
+            ps.setInt(2, userId);
+            if (ps.executeUpdate() == 0) {
+                throw new DataAccessException("Utente inesistente: id=" + userId);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nel reset della password", e);
+        }
+    }
+
+    /**
+     * Segna completato l'onboarding (idempotente).
+     *
+     * @pre userId &gt; 0 esistente
+     * @post onboarding_completed = TRUE
+     * @throws DataAccessException se l'utente non esiste o errore SQL
+     */
+    public void setOnboardingCompleted(int userId) {
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE `user` SET onboarding_completed = TRUE WHERE id = ?")) {
+            ps.setInt(1, userId);
+            if (ps.executeUpdate() == 0) {
+                throw new DataAccessException("Utente inesistente: id=" + userId);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nell'aggiornamento dell'onboarding", e);
+        }
+    }
+
+    /**
      * Cerca un utente per email.
      *
      * @pre nessuna
@@ -311,6 +431,26 @@ public class InDispensabileDAO {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Errore nella ricerca utente per email", e);
+        }
+    }
+
+    /**
+     * Cerca un utente per id.
+     *
+     * @pre nessuna
+     * @post nessuna modifica
+     * @return l'utente (con hash) oppure Optional.empty() se non trovato
+     * @throws DataAccessException se la query fallisce
+     */
+    public Optional<User> findUserById(int id) {
+        try (Connection c = db.getConnection();
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM `user` WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapUser(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore nella ricerca utente per id", e);
         }
     }
 
@@ -358,24 +498,59 @@ public class InDispensabileDAO {
             }
         }
         executeInTransaction(c -> {
-            try (PreparedStatement del = c.prepareStatement("DELETE FROM allergen WHERE user_id = ?")) {
-                del.setInt(1, userId);
-                del.executeUpdate();
-            }
-            try (PreparedStatement ins = c.prepareStatement(
-                    "INSERT INTO allergen (name, user_id) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS)) {
-                for (Allergen a : allergens) {
-                    ins.setString(1, a.getName());
-                    ins.setInt(2, userId);
-                    ins.executeUpdate();
-                    try (ResultSet keys = ins.getGeneratedKeys()) {
-                        if (keys.next()) {
-                            a.setId(keys.getInt(1));
-                        }
+            replaceAllergens(c, userId, allergens);
+            return null;
+        });
+    }
+
+    private void replaceAllergens(Connection c, int userId, List<Allergen> allergens) throws SQLException {
+        try (PreparedStatement del = c.prepareStatement("DELETE FROM allergen WHERE user_id = ?")) {
+            del.setInt(1, userId);
+            del.executeUpdate();
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+                "INSERT INTO allergen (name, user_id) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+            for (Allergen a : allergens) {
+                ins.setString(1, a.getName());
+                ins.setInt(2, userId);
+                ins.executeUpdate();
+                try (ResultSet keys = ins.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        a.setId(keys.getInt(1));
                     }
-                    a.setUserId(userId);
+                }
+                a.setUserId(userId);
+            }
+        }
+    }
+
+    /**
+     * Aggiorna in un'unica transazione le esclusioni temporanee e sostituisce gli allergeni.
+     *
+     * @pre userId &gt; 0 esistente, allergens != null (elementi non null)
+     * @post temporary_exclusions e allergeni dell'utente coincidono con i valori forniti
+     * @throws IllegalArgumentException se allergens e' null o contiene null
+     * @throws DataAccessException se l'utente non esiste o errore SQL (rollback: stato precedente intatto)
+     */
+    public void replaceAllergensAndExclusions(int userId, List<Allergen> allergens, String temporaryExclusions) {
+        if (allergens == null) {
+            throw new IllegalArgumentException("allergens non valida");
+        }
+        for (Allergen a : allergens) {
+            if (a == null) {
+                throw new IllegalArgumentException("allergens non valida");
+            }
+        }
+        executeInTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE `user` SET temporary_exclusions = ? WHERE id = ?")) {
+                ps.setString(1, temporaryExclusions);
+                ps.setInt(2, userId);
+                if (ps.executeUpdate() == 0) {
+                    throw new DataAccessException("Utente inesistente: id=" + userId);
                 }
             }
+            replaceAllergens(c, userId, allergens);
             return null;
         });
     }
