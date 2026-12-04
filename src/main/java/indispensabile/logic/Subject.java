@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Superclasse astratta Subject (GoF Observer Pattern - Push Model, ODD 1.7.2).
- * Mantiene l'ordine di registrazione degli Observer (1° PantryControl, 2° ShoppingListControl).
+ * Mantiene l'ordine di registrazione degli Observer (1o PantryControl, 2o ShoppingListControl).
  */
 public abstract class Subject {
 
@@ -35,6 +35,16 @@ public abstract class Subject {
     public void detach(Observer o) {
         Objects.requireNonNull(o, "observer non puo' essere null");
         observers.remove(o);
+    }
+
+    /**
+     * Observer registrati, in ordine di registrazione (vista non modificabile).
+     *
+     * @pre nessuna
+     * @post nessuna modifica
+     */
+    protected List<Observer> getObservers() {
+        return java.util.Collections.unmodifiableList(observers);
     }
 
     /**

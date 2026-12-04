@@ -1,10 +1,10 @@
 {
   "dietStyles": [
-    { "code": "OMNIVORE", "label": "Onnivora", "description": "Dieta bilanciata senza restrizioni di categoria." },
-    { "code": "VEGETARIAN", "label": "Vegetariana", "description": "Esclude carne e pesce." },
-    { "code": "VEGAN", "label": "Vegana", "description": "Esclude tutti i prodotti di origine animale." },
-    { "code": "MEDITERRANEAN", "label": "Mediterranea", "description": "Ricca di cereali integrali, verdure, legumi, pesce e olio EVO." },
-    { "code": "HEALTHY", "label": "Bilanciata / Healthy", "description": "Focus su basso carico glicemico e apporto calorico controllato." },
-    { "code": "KETOGENIC", "label": "Chetogenica", "description": "Basso contenuto di carboidrati, alto contenuto di grassi sani e proteine." }
+    { "code": "OMNIVORE", "label": "Onnivora", "description": "Dieta bilanciata senza restrizioni di categoria.", "excludedCategories": [] },
+    { "code": "VEGETARIAN", "label": "Vegetariana", "description": "Esclude carne e pesce.", "excludedCategories": ["MEAT", "FISH"] },
+    { "code": "VEGAN", "label": "Vegana", "description": "Esclude tutti i prodotti di origine animale.", "excludedCategories": ["MEAT", "FISH", "DAIRY"] },
+    { "code": "MEDITERRANEAN", "label": "Mediterranea", "description": "Ricca di cereali integrali, verdure, legumi, pesce e olio EVO.", "excludedCategories": ["SWEETS"] },
+    { "code": "HEALTHY", "label": "Bilanciata / Healthy", "description": "Focus su basso carico glicemico e apporto calorico controllato.", "excludedCategories": ["SWEETS"] },
+    { "code": "KETOGENIC", "label": "Chetogenica", "description": "Basso contenuto di carboidrati, alto contenuto di grassi sani e proteine.", "excludedCategories": ["CEREAL", "FRUIT", "SWEETS", "LEGUME"] }
   ]
 }

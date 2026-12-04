@@ -427,16 +427,57 @@ public class InDispensabileDAO {
         if (item == null) {
             throw new IllegalArgumentException("item non puo' essere null");
         }
-        return executeInTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement(
-                    "UPDATE pantry_item SET quantity = ?, expiration_date = ?, food_id = ? WHERE id = ?")) {
-                ps.setDouble(1, item.getQuantity());
-                ps.setDate(2, Date.valueOf(item.getExpirationDate()));
-                ps.setInt(3, item.getFoodId());
-                ps.setInt(4, item.getId());
-                return ps.executeUpdate() > 0;
-            }
-        });
+        return executeInTransaction(c -> updatePantryItem(c, item));
+    }
+
+    /**
+     * Variante partecipante a una transazione esterna di {@link #updatePantryItem(PantryItem)}.
+     * NON esegue commit/rollback e non chiude la connessione.
+     *
+     * @pre c aperta con autoCommit=false; item != null, item.getId() &gt; 0
+     * @post riga aggiornata (non committata) se esiste
+     * @return true se una riga e' stata aggiornata
+     * @throws IllegalArgumentException se c o item sono null
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public boolean updatePantryItem(Connection c, PantryItem item) throws SQLException {
+        if (c == null || item == null) {
+            throw new IllegalArgumentException("connection e item non possono essere null");
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE pantry_item SET quantity = ?, expiration_date = ?, food_id = ? WHERE id = ?")) {
+            ps.setDouble(1, item.getQuantity());
+            ps.setDate(2, Date.valueOf(item.getExpirationDate()));
+            ps.setInt(3, item.getFoodId());
+            ps.setInt(4, item.getId());
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Come {@link #updatePantryItem(Connection, PantryItem)} ma filtra anche per user_id
+     * (ODG_02): aggiorna solo se l'elemento appartiene a {@code userId}.
+     *
+     * @pre c aperta con autoCommit=false; item != null, item.getId() &gt; 0
+     * @post riga aggiornata (non committata) se esiste ed e' dell'utente
+     * @return true se aggiornata, false se inesistente o di altro utente
+     * @throws IllegalArgumentException se c o item sono null
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public boolean updatePantryItem(Connection c, int userId, PantryItem item) throws SQLException {
+        if (c == null || item == null) {
+            throw new IllegalArgumentException("connection e item non possono essere null");
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE pantry_item SET quantity = ?, expiration_date = ?, food_id = ? "
+                        + "WHERE id = ? AND user_id = ?")) {
+            ps.setDouble(1, item.getQuantity());
+            ps.setDate(2, Date.valueOf(item.getExpirationDate()));
+            ps.setInt(3, item.getFoodId());
+            ps.setInt(4, item.getId());
+            ps.setInt(5, userId);
+            return ps.executeUpdate() > 0;
+        }
     }
 
     /**
@@ -446,12 +487,48 @@ public class InDispensabileDAO {
      * @throws DataAccessException se errore SQL
      */
     public boolean deletePantryItem(int id) {
-        return executeInTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM pantry_item WHERE id = ?")) {
-                ps.setInt(1, id);
-                return ps.executeUpdate() > 0;
-            }
-        });
+        return executeInTransaction(c -> deletePantryItem(c, id));
+    }
+
+    /**
+     * Variante partecipante a una transazione esterna di {@link #deletePantryItem(int)}.
+     * NON esegue commit/rollback e non chiude la connessione.
+     *
+     * @pre c aperta con autoCommit=false
+     * @post elemento eliminato (non committato)
+     * @return true se eliminato, false se non esisteva
+     * @throws IllegalArgumentException se c e' null
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public boolean deletePantryItem(Connection c, int id) throws SQLException {
+        if (c == null) {
+            throw new IllegalArgumentException("connection non puo' essere null");
+        }
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM pantry_item WHERE id = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Come {@link #deletePantryItem(Connection, int)} ma filtra anche per user_id (ODG_02).
+     *
+     * @pre c aperta con autoCommit=false
+     * @post elemento eliminato (non committato) se esiste ed e' dell'utente
+     * @return true se eliminato, false se inesistente o di altro utente
+     * @throws IllegalArgumentException se c e' null
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public boolean deletePantryItem(Connection c, int userId, int id) throws SQLException {
+        if (c == null) {
+            throw new IllegalArgumentException("connection non puo' essere null");
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM pantry_item WHERE id = ? AND user_id = ?")) {
+            ps.setInt(1, id);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
     }
 
     /**
@@ -798,15 +875,30 @@ public class InDispensabileDAO {
      * @throws DataAccessException se errore SQL
      */
     public boolean markMealConsumed(int mealId, int userId) {
-        return executeInTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement(
-                    "UPDATE meal SET is_consumed = TRUE WHERE id = ? AND weekly_menu_id IN "
-                            + "(SELECT id FROM weekly_menu WHERE user_id = ?)")) {
-                ps.setInt(1, mealId);
-                ps.setInt(2, userId);
-                return ps.executeUpdate() > 0;
-            }
-        });
+        return executeInTransaction(c -> markMealConsumed(c, mealId, userId));
+    }
+
+    /**
+     * Variante partecipante a una transazione esterna di {@link #markMealConsumed(int, int)}.
+     * NON esegue commit/rollback e non chiude la connessione.
+     *
+     * @pre c aperta con autoCommit=false
+     * @post pasto marcato consumato (non committato) se esiste ed e' dell'utente
+     * @return true se aggiornato, false se inesistente o non dell'utente
+     * @throws IllegalArgumentException se c e' null
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public boolean markMealConsumed(Connection c, int mealId, int userId) throws SQLException {
+        if (c == null) {
+            throw new IllegalArgumentException("connection non puo' essere null");
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE meal SET is_consumed = TRUE WHERE id = ? AND weekly_menu_id IN "
+                        + "(SELECT id FROM weekly_menu WHERE user_id = ?)")) {
+            ps.setInt(1, mealId);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
     }
 
     // ------------------------------------------------------------------ lista della spesa
@@ -925,26 +1017,51 @@ public class InDispensabileDAO {
         if (item == null) {
             throw new IllegalArgumentException("item non puo' essere null");
         }
-        int id = executeInTransaction(c -> {
-            requireOwnedList(c, userId, shoppingListId);
-            try (PreparedStatement ps = c.prepareStatement(
-                    "SELECT id FROM shopping_list_item WHERE shopping_list_id = ? AND food_id = ? "
-                            + "AND is_bought = FALSE ORDER BY id LIMIT 1")) {
-                ps.setInt(1, shoppingListId);
-                ps.setInt(2, item.getFoodId());
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        int existingId = rs.getInt(1);
-                        try (PreparedStatement up = c.prepareStatement(
-                                "UPDATE shopping_list_item SET quantity_to_buy = quantity_to_buy + ? WHERE id = ?")) {
-                            up.setDouble(1, item.getQuantityToBuy());
-                            up.setInt(2, existingId);
-                            up.executeUpdate();
-                        }
-                        return existingId;
-                    }
+        executeInTransaction(c -> {
+            addShoppingListItem(c, userId, shoppingListId, item);
+            return null;
+        });
+    }
+
+    /**
+     * Variante partecipante a una transazione esterna di
+     * {@link #addShoppingListItem(int, int, ShoppingListItem)}. NON esegue commit/rollback e non
+     * chiude la connessione: lo fa il chiamante (es. {@link #executeInTransaction(SqlFunction)}).
+     *
+     * @pre c aperta con autoCommit=false; item != null con foodId esistente e quantityToBuy &gt; 0;
+     *      la lista appartiene a userId
+     * @post item.getId() &gt; 0 e item.getShoppingListId() == shoppingListId (modifiche non ancora
+     *       committate)
+     * @throws IllegalArgumentException se c o item sono null
+     * @throws DataAccessException se la lista non e' dell'utente
+     * @throws SQLException in caso di errore SQL (il chiamante effettua il rollback)
+     */
+    public void addShoppingListItem(Connection c, int userId, int shoppingListId, ShoppingListItem item)
+            throws SQLException {
+        if (c == null || item == null) {
+            throw new IllegalArgumentException("connection e item non possono essere null");
+        }
+        requireOwnedList(c, userId, shoppingListId);
+        int id = -1;
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT id FROM shopping_list_item WHERE shopping_list_id = ? AND food_id = ? "
+                        + "AND is_bought = FALSE ORDER BY id LIMIT 1")) {
+            ps.setInt(1, shoppingListId);
+            ps.setInt(2, item.getFoodId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    id = rs.getInt(1);
                 }
             }
+        }
+        if (id >= 0) {
+            try (PreparedStatement up = c.prepareStatement(
+                    "UPDATE shopping_list_item SET quantity_to_buy = quantity_to_buy + ? WHERE id = ?")) {
+                up.setDouble(1, item.getQuantityToBuy());
+                up.setInt(2, id);
+                up.executeUpdate();
+            }
+        } else {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO shopping_list_item (quantity_to_buy, is_bought, shopping_list_id, food_id) "
                             + "VALUES (?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
@@ -953,9 +1070,9 @@ public class InDispensabileDAO {
                 ps.setInt(3, shoppingListId);
                 ps.setInt(4, item.getFoodId());
                 ps.executeUpdate();
-                return generatedKey(ps, "l'item della lista");
+                id = generatedKey(ps, "l'item della lista");
             }
-        });
+        }
         item.setId(id);
         item.setShoppingListId(shoppingListId);
     }
