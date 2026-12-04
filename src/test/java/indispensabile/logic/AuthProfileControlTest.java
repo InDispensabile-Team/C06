@@ -137,7 +137,14 @@ class AuthProfileControlTest {
         return captor.getValue();
     }
 
+    private User registeredUser() {
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(dao).registerUserWithAllergens(captor.capture(), anyList());
+        return captor.getValue();
+    }
+
     private void assertNoUserSaved() {
+        verify(dao, never()).registerUserWithAllergens(any(), anyList());
         verify(dao, never()).saveUser(any());
     }
 
@@ -224,7 +231,7 @@ class AuthProfileControlTest {
 
         control.registerUser("  mario  ", "  " + EMAIL + "  ", RAW_PASSWORD, List.of());
 
-        User saved = savedUser();
+        User saved = registeredUser();
         assertTrue(saved.getPassword().startsWith("$2a$12$"));
         assertFalse(saved.getPassword().contains(RAW_PASSWORD));
         assertTrue(BCrypt.checkpw(RAW_PASSWORD, saved.getPassword()));
@@ -249,15 +256,14 @@ class AuthProfileControlTest {
 
         control.registerUser("mario", EMAIL, RAW_PASSWORD, input);
 
-        if (expectedNames.isEmpty()) {
-            verify(dao, never()).saveAllergens(anyInt(), anyList());
-        } else {
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<Allergen>> captor = ArgumentCaptor.forClass(List.class);
-            verify(dao).saveAllergens(anyInt(), captor.capture());
-            List<String> names = captor.getValue().stream().map(Allergen::getName).toList();
-            assertEquals(expectedNames, names);
-        }
+        // registrazione atomica: mai saveUser/saveAllergens separati; lista vuota se nessun allergene
+        verify(dao, never()).saveAllergens(anyInt(), anyList());
+        verify(dao, never()).saveUser(any());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Allergen>> captor = ArgumentCaptor.forClass(List.class);
+        verify(dao).registerUserWithAllergens(any(User.class), captor.capture());
+        List<String> names = captor.getValue().stream().map(Allergen::getName).toList();
+        assertEquals(expectedNames, names);
     }
 
     @Test
