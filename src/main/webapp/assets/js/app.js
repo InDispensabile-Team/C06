@@ -45,10 +45,10 @@
             steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
             tip.remove();
             var url = document.body.getAttribute('data-onboarding-url');
-            var csrf = document.body.getAttribute('data-ctx') || '';
+            var contextPath = document.body.getAttribute('data-ctx') || '';
             if (url) {
                 // POST /profile action=completeOnboarding: 204 se AJAX (X-Requested-With), persiste onboarding_completed
-                fetch(csrf + url, {
+                fetch(contextPath + url, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: 'action=completeOnboarding'
