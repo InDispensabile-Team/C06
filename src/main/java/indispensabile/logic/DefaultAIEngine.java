@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -269,8 +271,8 @@ public class DefaultAIEngine implements AIEngine {
     }
 
     static String formatQuantity(double q, UnitType unit) {
-        String num = new java.math.BigDecimal(q).setScale(unit == UnitType.KILOGRAMS || unit == UnitType.LITERS
-                ? 3 : 1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',');
+        String num = BigDecimal.valueOf(q).setScale(unit == UnitType.KILOGRAMS || unit == UnitType.LITERS
+                ? 3 : 1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',');
         return num + " " + switch (unit) {
             case GRAMS -> "g";
             case KILOGRAMS -> "kg";
