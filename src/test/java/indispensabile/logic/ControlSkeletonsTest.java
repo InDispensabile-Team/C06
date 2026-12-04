@@ -53,13 +53,6 @@ class ControlSkeletonsTest {
     }
 
     @Test
-    void methodsAreTodo() {
-        assertTodo(() -> facade.generateWeeklyPlan(1));
-        assertTodo(() -> mealPlan.generateWeeklyPlan(1));
-        assertTodo(() -> mealPlan.recordMealConsumption(1, new indispensabile.model.Meal(), null));
-    }
-
-    @Test
     void observerAndSubjectRoles() {
         assertInstanceOf(Observer.class, pantry);
         assertInstanceOf(Observer.class, shopping);

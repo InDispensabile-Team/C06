@@ -1,5 +1,6 @@
 package indispensabile.logic;
 
+import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
 import indispensabile.model.Food;
 import indispensabile.model.Meal;
@@ -11,6 +12,7 @@ import indispensabile.model.enums.FoodCategory;
 import indispensabile.model.enums.ShoppingListStatus;
 import indispensabile.model.enums.UnitType;
 import indispensabile.persistence.InDispensabileDAO;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,7 +24,7 @@ import java.util.Set;
 /**
  * Controller lista della spesa (UC_GLS_*) e secondo Observer del consumo pasto (RF_GDP_09).
  */
-public class ShoppingListControl implements Observer {
+public class ShoppingListControl implements TransactionalObserver, NotifyingUserAware {
 
     /** Messaggio di lista vuota in visualizzazione (UC_GLS_04). */
     public static final String EMPTY_LIST_MESSAGE = "La tua lista è vuota.";
@@ -243,6 +245,7 @@ public class ShoppingListControl implements Observer {
      * @post update(Meal) usa userId sul thread corrente
      * @throws ValidationException se userId <= 0
      */
+    @Override
     public void bindNotifyingUser(int userId) {
         observerContext.bind(userId);
     }
@@ -251,12 +254,13 @@ public class ShoppingListControl implements Observer {
      * @pre nessuna
      * @post nessun utente associato al thread corrente
      */
+    @Override
     public void clearNotifyingUser() {
         observerContext.clear();
     }
 
     /**
-     * Observer (2° registrato): aggiunge alla lista gli ingredienti esauriti dopo il consumo (RF_GDP_09).
+     * Observer (2o registrato): aggiunge alla lista gli ingredienti esauriti dopo il consumo (RF_GDP_09).
      * Usa l'utente associato con {@link #bindNotifyingUser(int)}.
      *
      * @pre meal != null; PantryControl gia' notificato; utente associato al thread
@@ -280,6 +284,40 @@ public class ShoppingListControl implements Observer {
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public void update(int userId, Meal meal) {
+        try {
+            addDepleted(userId, meal, null, (listId, item) -> dao.addShoppingListItem(userId, listId, item));
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore di accesso ai dati", e);
+        }
+    }
+
+    /**
+     * Variante transazionale di {@link #update(Meal)} (Observer 2o): legge la dispensa post-scalamento
+     * pubblicata da PantryControl nel contesto e scrive in lista tramite la Connection della transazione
+     * (DAO.addShoppingListItem con userId).
+     * Limitazione: se l'utente non ha una lista attiva questa viene creata dal DAO in una transazione
+     * autonoma (il DAO non espone una variante con Connection di saveShoppingList).
+     *
+     * @pre ctx != null, meal != null; PantryControl gia' notificato
+     * @post ingredienti esauriti presenti nella lista attiva (non committati)
+     * @throws ValidationException se meal null
+     * @throws SQLException in caso di errore SQL (rollback a carico del chiamante)
+     * @throws DataAccessException in caso di errore DB
+     */
+    @Override
+    public void update(MealConsumptionContext ctx, Meal meal) throws SQLException {
+        int userId = ctx.getUserId();
+        addDepleted(userId, meal, ctx.getPantryAfter(),
+                (listId, item) -> dao.addShoppingListItem(ctx.getConnection(), userId, listId, item));
+    }
+
+    /** Scrittura di una voce in lista (via DAO autonomo o via Connection transazionale). */
+    private interface ListWriter {
+        void add(int listId, ShoppingListItem item) throws SQLException;
+    }
+
+    private void addDepleted(int userId, Meal meal, List<PantryItem> pantryOverride, ListWriter writer)
+            throws SQLException {
         requireUser(userId);
         if (meal == null) {
             throw new ValidationException("Pasto non valido");
@@ -291,7 +329,7 @@ public class ShoppingListControl implements Observer {
         if (ingredients == null || ingredients.isEmpty()) {
             return;
         }
-        List<PantryItem> pantry = dao.findPantryByUser(userId);
+        List<PantryItem> pantry = pantryOverride != null ? pantryOverride : dao.findPantryByUser(userId);
         ShoppingList list = null;
         List<ShoppingListItem> current = null;
         for (RecipeIngredient ing : ingredients) {
@@ -310,7 +348,7 @@ public class ShoppingListControl implements Observer {
                 continue;
             }
             ShoppingListItem item = new ShoppingListItem(ing.getRequiredQuantity(), list.getId(), ing.getFoodId());
-            dao.addShoppingListItem(userId, list.getId(), item);
+            writer.add(list.getId(), item);
             current.add(item);
         }
     }

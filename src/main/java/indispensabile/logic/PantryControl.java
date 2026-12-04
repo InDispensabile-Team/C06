@@ -1,5 +1,6 @@
 package indispensabile.logic;
 
+import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
 import indispensabile.model.Food;
 import indispensabile.model.Meal;
@@ -8,6 +9,7 @@ import indispensabile.model.RecipeIngredient;
 import indispensabile.model.enums.FoodCategory;
 import indispensabile.model.enums.UnitType;
 import indispensabile.persistence.InDispensabileDAO;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,7 +19,7 @@ import java.util.Map;
 /**
  * Controller dispensa (UC_GDP_*) e primo Observer del consumo pasto (RF_GDP_02/RF_GDP_08).
  */
-public class PantryControl implements Observer {
+public class PantryControl implements TransactionalObserver, NotifyingUserAware {
 
     /** Messaggio esatto per dati di inserimento/modifica non validi (UC_GDP_01). */
     public static final String INVALID_DATA_MESSAGE = "Dati inseriti invalidi, riprovare";
@@ -188,6 +190,7 @@ public class PantryControl implements Observer {
      * @post update(Meal) usa userId sul thread corrente
      * @throws ValidationException se userId <= 0
      */
+    @Override
     public void bindNotifyingUser(int userId) {
         observerContext.bind(userId);
     }
@@ -196,12 +199,13 @@ public class PantryControl implements Observer {
      * @pre nessuna
      * @post nessun utente associato al thread corrente
      */
+    @Override
     public void clearNotifyingUser() {
         observerContext.clear();
     }
 
     /**
-     * Observer (1° registrato): scala le dosi degli ingredienti del pasto e rimuove quelli a 0.
+     * Observer (1o registrato): scala le dosi degli ingredienti del pasto e rimuove quelli a 0.
      * Usa l'utente associato con {@link #bindNotifyingUser(int)}.
      *
      * @pre meal != null; utente associato al thread
@@ -226,6 +230,60 @@ public class PantryControl implements Observer {
      * @throws indispensabile.logic.exception.DataAccessException in caso di errore DB
      */
     public void update(int userId, Meal meal, Map<Integer, Double> rectifiedDoses) {
+        try {
+            scale(userId, meal, rectifiedDoses, new PantryWriter() {
+                @Override
+                public void delete(PantryItem p) {
+                    dao.deletePantryItem(p.getId());
+                }
+
+                @Override
+                public void update(PantryItem p) {
+                    dao.updatePantryItem(p);
+                }
+            });
+        } catch (SQLException e) {
+            throw new DataAccessException("Errore di accesso ai dati", e);
+        }
+    }
+
+    /**
+     * Variante transazionale di {@link #update(Meal)} (Observer 1o): scrive tramite la Connection del contesto
+     * (DAO.updatePantryItem/deletePantryItem con userId) e pubblica nel contesto lo stato della dispensa dopo lo
+     * scalamento per l'Observer successivo.
+     *
+     * @pre ctx != null, meal != null (dosi del pasto gia' eventualmente rettificate)
+     * @post dosi scalate/ingredienti a 0 rimossi nella transazione di ctx (non committati)
+     * @throws ValidationException se meal null
+     * @throws SQLException in caso di errore SQL (rollback a carico del chiamante)
+     * @throws DataAccessException in caso di errore DB
+     */
+    @Override
+    public void update(MealConsumptionContext ctx, Meal meal) throws SQLException {
+        int userId = ctx.getUserId();
+        List<PantryItem> after = scale(userId, meal, null, new PantryWriter() {
+            @Override
+            public void delete(PantryItem p) throws SQLException {
+                dao.deletePantryItem(ctx.getConnection(), userId, p.getId());
+            }
+
+            @Override
+            public void update(PantryItem p) throws SQLException {
+                dao.updatePantryItem(ctx.getConnection(), userId, p);
+            }
+        });
+        ctx.setPantryAfter(after);
+    }
+
+    /** Scrittura della dispensa (via DAO autonomo o via Connection transazionale). */
+    private interface PantryWriter {
+        void delete(PantryItem p) throws SQLException;
+
+        void update(PantryItem p) throws SQLException;
+    }
+
+    private List<PantryItem> scale(int userId, Meal meal, Map<Integer, Double> rectifiedDoses, PantryWriter writer)
+            throws SQLException {
         requireUser(userId);
         if (meal == null) {
             throw new ValidationException("Pasto non valido");
@@ -235,7 +293,7 @@ public class PantryControl implements Observer {
             ingredients = dao.findMealById(meal.getId(), userId).map(Meal::getIngredients).orElse(List.of());
         }
         if (ingredients == null || ingredients.isEmpty()) {
-            return;
+            return null;
         }
         List<PantryItem> pantry = dao.findPantryByUser(userId);
         for (RecipeIngredient ing : ingredients) {
@@ -258,12 +316,13 @@ public class PantryControl implements Observer {
                 p.decreaseQuantity(used);
                 remaining -= used;
                 if (p.isDepleted()) {
-                    dao.deletePantryItem(p.getId());
+                    writer.delete(p);
                 } else {
-                    dao.updatePantryItem(p);
+                    writer.update(p);
                 }
             }
         }
+        return pantry;
     }
 
     private PantryItem requireOwned(int userId, int itemId) {
