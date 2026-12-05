@@ -99,8 +99,8 @@
                             <small class="text-muted-soft"><fmt:formatNumber value="${meal.totalKcal}" maxFractionDigits="0"/> kcal</small>
                           </div>
                           <c:choose>
-                            <c:when test="${meal.consumed}"><span class="pill pill-mint">Consumato</span></c:when>
-                            <c:otherwise><button type="button" class="btn btn-forest btn-sm js-cooked">Cucinato</button></c:otherwise>
+                            <c:when test="${meal.consumed}"><button type="button" class="btn btn-success btn-sm" disabled aria-label="Pasto cucinato">&#10003; Cucinato</button></c:when>
+                            <c:otherwise><button type="button" class="btn btn-outline-secondary btn-sm js-cooked" title="Segna questo pasto come cucinato">Segna cucinato</button></c:otherwise>
                           </c:choose>
                         </div>
                         <c:if test="${not empty meal.recipeProcedure or not empty meal.ingredients}">

@@ -27,6 +27,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class SchemaIntegrationTest {
 
+    /** Alimenti presenti in seed.sql (catalogo base + estensione cucina italiana). */
+    private static final long SEED_FOOD_COUNT = 281L;
+
     private static final List<String> TABLES = List.of("user", "allergen", "balance", "food", "pantry_item",
             "shopping_list", "shopping_list_item", "expense_record", "weekly_menu", "weekly_menu_pantry",
             "meal", "recipe_ingredient");
@@ -53,13 +56,13 @@ class SchemaIntegrationTest {
     }
 
     @Test
-    void seedHas99FoodsAndIsIdempotent() {
+    void seedHasExpandedFoodCatalogAndIsIdempotent() {
         String url = H2TestSupport.newUrl();
         DBConnection db = new DBConnection(url, "sa", "");
-        assertEquals(99L, count(db, "SELECT COUNT(*) FROM food"));
+        assertEquals(SEED_FOOD_COUNT, count(db, "SELECT COUNT(*) FROM food"));
         DBConnection.resetInitializationCache();
         new DBConnection(url, "sa", "");
-        assertEquals(99L, count(db, "SELECT COUNT(*) FROM food"));
+        assertEquals(SEED_FOOD_COUNT, count(db, "SELECT COUNT(*) FROM food"));
         assertEquals(12L, count(db, "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES "
                 + "WHERE TABLE_SCHEMA = 'public' AND TABLE_TYPE = 'BASE TABLE'"));
     }
@@ -81,7 +84,7 @@ class SchemaIntegrationTest {
     void foodValidCategoryAndUnitAccepted() throws SQLException {
         DBConnection db = freshDb();
         exec(db, insertFood("OTHER", "GRAMS"));
-        assertEquals(100L, count(db, "SELECT COUNT(*) FROM food"));
+        assertEquals(SEED_FOOD_COUNT + 1, count(db, "SELECT COUNT(*) FROM food"));
     }
 
     @ParameterizedTest

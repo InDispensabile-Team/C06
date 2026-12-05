@@ -39,8 +39,9 @@ public class DBConnection {
             "jdbc:h2:mem:testdb;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1";
 
     private static final String CONFIG_FILE = "config.properties";
-    private static final String DEFAULT_H2_URL =
-            "jdbc:h2:file:./data/indispensabile;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;AUTO_SERVER=TRUE";
+    private static final String H2_OPTIONS = ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;AUTO_SERVER=TRUE";
+    /** Variabile d'ambiente che sovrascrive l'URL H2 di default (non ha effetto se db.h2.url e' in config). */
+    private static final String ENV_DB_URL = "DB_URL";
     private static final String DEFAULT_H2_USER = "sa";
     private static final Object INIT_LOCK = new Object();
     private static final Set<String> INITIALIZED_URLS = ConcurrentHashMap.newKeySet();
@@ -76,7 +77,7 @@ public class DBConnection {
         }
         String mode = props.getProperty("db.mode", "h2").trim().toLowerCase();
         if ("h2".equals(mode)) {
-            this.url = props.getProperty("db.h2.url", DEFAULT_H2_URL);
+            this.url = props.getProperty("db.h2.url", defaultH2Url(System.getenv(ENV_DB_URL)));
             this.user = props.getProperty("db.h2.user", DEFAULT_H2_USER);
             this.password = props.getProperty("db.h2.password", "");
             this.initOnStart = Boolean.parseBoolean(props.getProperty("db.init", "true"));
@@ -95,6 +96,21 @@ public class DBConnection {
         }
 
         initializeIfNeeded();
+    }
+
+    /**
+     * URL H2 di runtime: {@code DB_URL} se valorizzata, altrimenti file persistente in
+     * {@code ~/.indispensabile/indispensabile} (fuori da target/, sopravvive ai riavvii di Tomcat).
+     *
+     * @pre nessuna
+     * @post risultato non vuoto
+     */
+    static String defaultH2Url(String envUrl) {
+        if (envUrl != null && !envUrl.isBlank()) {
+            return envUrl.trim();
+        }
+        String home = System.getProperty("user.home", ".").replace('\\', '/');
+        return "jdbc:h2:file:" + home + "/.indispensabile/indispensabile" + H2_OPTIONS;
     }
 
     static void loadDriver(String driverClass) {

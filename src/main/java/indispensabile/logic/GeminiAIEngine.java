@@ -234,11 +234,16 @@ public class GeminiAIEngine implements AIEngine {
         sb.append("Esclusioni temporanee da evitare: ").append(ex.isEmpty() ? "nessuna" : ex).append(".\n");
         sb.append("Regole: titoli naturali in italiano (es. \"Spaghetti con tonno e zucchine\"); calorie realistiche "
                 + "per porzione singola; ingredients = array di {foodId, quantity} con dosi realistiche per una "
-                + "persona, nell'unita' indicata e mai oltre la quantita' disponibile; steps = 3-4 passaggi chiari in "
-                + "italiano, senza numerazione.\n");
+                + "persona, nell'unita' indicata e mai oltre la quantita' disponibile; steps = 5-6 passaggi molto dettagliati e "
+                + "pratici in italiano, senza numerazione. In OGNI passaggio: indica sempre l'utensile (pentola "
+                + "capiente, padella antiaderente, teglia, ciotola, scolapasta); ripeti le quantita' esatte degli "
+                + "ingredienti usati (es. \"Porta a ebollizione 1 litro d'acqua salata e cuoci 80 g di rigatoni "
+                + "per 11 minuti\"); indica fiamma o temperatura (fuoco basso, medio, vivace, forno a 180°C), tempi "
+                + "precisi in minuti e segnali visivi (es. \"finche' l'aglio non diventa dorato\", \"finche' la "
+                + "salsa non si addensa\").\n");
         sb.append("Rispondi SOLO con JSON valido, senza testo extra, nel formato: {\"meals\":[{\"day\":\"MONDAY\","
                 + "\"mealType\":\"LUNCH\",\"title\":\"...\",\"calories\":550,\"ingredients\":[{\"foodId\":1,"
-                + "\"quantity\":100}],\"steps\":[\"...\",\"...\",\"...\"]}]}");
+                + "\"quantity\":100}],\"steps\":[\"...\",\"...\",\"...\",\"...\",\"...\"]}]}");
         return sb.toString();
     }
 

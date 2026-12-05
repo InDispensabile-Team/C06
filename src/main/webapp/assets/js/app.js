@@ -32,6 +32,43 @@
     }
 
     // Onboarding tour (RNF_U_02): attivo se body[data-onboarding="true"]
+    // Unica chiave persistente per tooltip/tour: "1" = completato o gia' superato dall'utente.
+    var ONB_KEY = 'indispensabile_tour_done';
+    var ONB_LEGACY_KEY = 'indispensabile_onboarding_done';
+    function onboardingDone() {
+        try {
+            var ls = window.localStorage;
+            if (ls.getItem(ONB_LEGACY_KEY) === 'true') { ls.setItem(ONB_KEY, '1'); }
+            return ls.getItem(ONB_KEY) === '1';
+        } catch (e) { return false; }
+    }
+    function persistOnboardingServer() {
+        var url = document.body.getAttribute('data-onboarding-url');
+        var contextPath = document.body.getAttribute('data-ctx') || '';
+        if (!url || !window.fetch) { return; }
+        // POST /profile action=completeOnboarding: 204 se AJAX (X-Requested-With); keepalive sopravvive al submit del form
+        fetch(contextPath + url, {
+            method: 'POST', keepalive: true,
+            headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'action=completeOnboarding'
+        }).then(function (r) {
+            if (!r.ok && window.console) { console.warn('Onboarding non salvato: HTTP ' + r.status); }
+        }).catch(function (e) { if (window.console) { console.warn('Onboarding non salvato', e); } });
+    }
+    function markOnboardingDone() {
+        try { window.localStorage.setItem(ONB_KEY, '1'); } catch (e) { /* storage non disponibile */ }
+    }
+    // Prima interazione utile (aggiunta prodotto in dispensa/lista spesa): il tour non deve ricomparire dopo il POST
+    document.querySelectorAll('form[data-food-autocomplete]').forEach(function (f) {
+        f.addEventListener('submit', function () {
+            if (document.body.getAttribute('data-onboarding') === 'true' && !onboardingDone()) {
+                markOnboardingDone();
+                persistOnboardingServer();
+            } else {
+                markOnboardingDone();
+            }
+        });
+    });
     function startTour() {
         var steps = Array.prototype.slice.call(document.querySelectorAll('[data-onboarding-step]'))
             .sort(function (a, b) { return Number(a.dataset.onboardingStep) - Number(b.dataset.onboardingStep); });
@@ -44,22 +81,13 @@
         function finish() {
             steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
             tip.remove();
-            var url = document.body.getAttribute('data-onboarding-url');
-            var contextPath = document.body.getAttribute('data-ctx') || '';
-            if (url) {
-                // POST /profile action=completeOnboarding: 204 se AJAX (X-Requested-With), persiste onboarding_completed
-                fetch(contextPath + url, {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: 'action=completeOnboarding'
-                }).then(function (r) {
-                    if (!r.ok && window.console) { console.warn('Onboarding non salvato: HTTP ' + r.status); }
-                }).catch(function (e) { if (window.console) { console.warn('Onboarding non salvato', e); } });
-            }
+            markOnboardingDone();
+            persistOnboardingServer();
         }
         function show() {
             steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
             var el = steps[i];
+            tip.classList.add('is-active');
             el.classList.add('onb-highlight');
             el.scrollIntoView({ block: 'center', behavior: 'smooth' });
             tip.textContent = '';
@@ -83,5 +111,5 @@
         }
         show();
     }
-    if (document.body.getAttribute('data-onboarding') === 'true') { startTour(); }
+    if (document.body.getAttribute('data-onboarding') === 'true' && !onboardingDone()) { startTour(); }
 })();

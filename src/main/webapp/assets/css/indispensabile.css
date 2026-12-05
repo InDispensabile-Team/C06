@@ -60,6 +60,7 @@ body { background: var(--bg-cream-page); color: var(--text-primary); font-family
 .alert-ind-success { background: var(--bg-success-mint); color: var(--color-forest-dark); border: 1px solid var(--color-olive-mid); border-radius: var(--radius-input); }
 
 .onb-highlight { position: relative; z-index: 1056; box-shadow: 0 0 0 4px var(--color-olive-mid), 0 0 0 9999px rgba(36, 56, 40, .45); border-radius: var(--radius-card); }
+.onb-tip:not(.is-active) { display: none; }
 .onb-tip { position: absolute; z-index: 1060; max-width: 320px; background: var(--bg-warm-card); border: 2px solid var(--color-forest-dark); border-radius: var(--radius-card); padding: 1rem; box-shadow: var(--shadow-card); }
 
 .spinner-ai { display: none; }
