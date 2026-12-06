@@ -42,13 +42,13 @@ Esito CI letto da `gh pr checks` solo per la PR #18 (ultima): GitHub Actions *pa
 
 | # | Bug | Risoluzione | Stato nella storia git / working tree |
 | :-: | :--- | :--- | :--- |
-| 1 | Overlay `.stretched-link` che rendeva non cliccabili i contenuti sotto le card | `.card-soft { position: relative; … }` in `indispensabile.css` | Working tree (non ancora committato) |
-| 2 | Onboarding tour dipendente da `localStorage` globale (stato condiviso tra utenti) | Tour guidato solo da `data-onboarding` (flag DB `user.onboarding_completed`), `credentials: 'same-origin'` nel POST; rimossa ogni chiave `localStorage` da `app.js` | Working tree |
+| 1 | Overlay `.stretched-link` che rendeva non cliccabili i contenuti sotto le card | `.card-soft { position: relative; … }` in `indispensabile.css` | Branch `chore/final-release-docs-and-fix` |
+| 2 | Onboarding tour dipendente da `localStorage` globale (stato condiviso tra utenti) | Tour guidato solo da `data-onboarding` (flag DB `user.onboarding_completed`), `credentials: 'same-origin'` nel POST; rimossa ogni chiave `localStorage` da `app.js` | Branch `chore/final-release-docs-and-fix` |
 | 3 | Contatore Lista Spesa e link profilo errati in Home | `HomeServlet` | Commit `eb4856e` (PR #18) |
 | 4 | Generazione piano con dispensa troppo povera | Soglia minima 2 alimenti (`AIPlanningFacade.MIN_PANTRY_ITEMS`, `getPantryItemCount`, avviso e pulsante disabilitato in `meal-plan.jsp`) | Commit `eb4856e` |
-| 5 | Select "Stile alimentare" non preselezionata sulla dieta del piano attivo (badge VEGAN, select OMNIVORE) | `MealPlanServlet.doGet`: `currentDiet` = dieta del menu attivo, fallback dieta di profilo | Working tree + 2 nuovi test, 1 aggiornato |
-| 6 | Errore `TC_GIA_RCP_04` senza via d'uscita per l'utente | Link "Vai alla Lista della Spesa" nel banner di `meal-plan.jsp`; messaggio e logica invariati | Working tree |
-| 7 | Prompt Gemini non vincolava i nomi degli ingredienti alla dispensa | `GeminiAIEngine.buildPrompt`: ingredienti ESATTAMENTE quelli della dispensa (`foodId` e nomi) + assert in `GeminiAIEngineTest` | Working tree |
+| 5 | Select "Stile alimentare" non preselezionata sulla dieta del piano attivo (badge VEGAN, select OMNIVORE) | `MealPlanServlet.doGet`: `currentDiet` = dieta del menu attivo, fallback dieta di profilo | Branch `chore/final-release-docs-and-fix` (+ 2 nuovi test, 1 aggiornato) |
+| 6 | Errore `TC_GIA_RCP_04` senza via d'uscita per l'utente | Link "Vai alla Lista della Spesa" nel banner di `meal-plan.jsp`; messaggio e logica invariati | Branch `chore/final-release-docs-and-fix` |
+| 7 | Prompt Gemini non vincolava i nomi degli ingredienti alla dispensa | `GeminiAIEngine.buildPrompt`: ingredienti ESATTAMENTE quelli della dispensa (`foodId` e nomi) + assert in `GeminiAIEngineTest` | Branch `chore/final-release-docs-and-fix` |
 | 8 | Catalogo alimenti insufficiente | `seed.sql` ampliato a **314 alimenti** (`SEED_FOOD_COUNT = 314` in `SchemaIntegrationTest`) | Commit `eb4856e` |
 
 Verificato anche che l'auto-aggiunta in Lista Spesa (UC_GDP_09) è attiva a runtime: `AppContextListener` esegue `attach(pantry)` poi `attach(shopping)`; un ingrediente con quantità inferiore alla dose viene scalato a 0 ed eliminato, e l'Observer lo aggiunge alla lista (nessuna modifica necessaria).
@@ -73,8 +73,8 @@ Report di livello: [6.1 Unit & Category Partition](../testing/6.1-unit-category-
 - [x] Nessun segreto hardcodato; `GEMINI_API_KEY` solo da ambiente
 - [x] README e report 6.1/6.2 allineati ai numeri dell'ultima build
 - [ ] Commit e push delle modifiche correnti del branch `chore/final-release-docs-and-fix`
-- [ ] PR verso `main`: check GitHub Actions, SonarCloud, GitGuardian verdi `[Da completare da dashboard GitHub / cloud]`
+- [ ] PR verso `main`: check GitHub Actions, SonarCloud, GitGuardian verdi (sulla PR #18 erano tutti *pass*; da riverificare sulla PR di rilascio)
 - [ ] Esito Snyk `[Da completare da dashboard Snyk / GitHub Security]`
 - [ ] Revisione dei PM (Cillo, De Feo) e merge
 - [ ] Versione in `pom.xml` (oggi `1.0.0-SNAPSHOT`) → `1.0.0` e tag `v1.0.0`
-- [ ] Verifica finale su Tomcat 10.1 con database MySQL (`database/database.sql`)
+- [x] Verifica finale su Tomcat 10.1 eseguita su **H2 in modalità MySQL** (`schema.sql` + `seed.sql`), con `database/database.sql` allineato; **non** su un server MySQL 8 reale

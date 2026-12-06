@@ -66,7 +66,7 @@ La regola `java:S100` è citata nelle richieste di report ma non risulta in ness
 
 | Metrica Quality Gate | Valore |
 | :--- | :--- |
-| Esito Quality Gate PR #18 | SonarCloud Code Analysis: **pass** (check GitHub) |
+| Esito Quality Gate PR #18 | **PASSED** (check *SonarCloud Code Analysis* = SUCCESS, letto con `gh pr checks`) |
 | Coverage on New Code (soglia ≥ 80%) | `[Da completare da dashboard SonarCloud]` |
 | Nuovi Bug / Vulnerabilità / Security Hotspots | `[Da completare da dashboard SonarCloud]` |
 | Duplications | `[Da completare da dashboard SonarCloud]` |
