@@ -90,6 +90,33 @@ public class MealPlanControl extends Subject {
     }
 
     /**
+     * Stile alimentare salvato nel profilo utente, per preselezionarlo in UI.
+     *
+     * @pre userId > 0
+     * @post nessuna modifica
+     * @return il codice stile o null se non impostato
+     * @throws ValidationException se l'utente non e' valido
+     * @throws DataAccessException in caso di errore DB
+     */
+    public String getProfileDiet(int userId) {
+        requireUser(userId);
+        return aiPlanningFacade.getProfileDiet(userId);
+    }
+
+    /**
+     * Numero di alimenti utilizzabili in dispensa (soglia di generazione: {@link AIPlanningFacade#MIN_PANTRY_ITEMS}).
+     *
+     * @pre userId > 0
+     * @post nessuna modifica
+     * @throws ValidationException se userId <= 0
+     * @throws DataAccessException in caso di errore DB
+     */
+    public int getPantryItemCount(int userId) {
+        requireUser(userId);
+        return aiPlanningFacade.countAvailablePantryItems(userId);
+    }
+
+    /**
      * Menu attivo dell'utente alla data odierna (Clock).
      *
      * @pre userId > 0
