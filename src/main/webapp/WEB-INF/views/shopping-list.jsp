@@ -25,9 +25,9 @@
             <option value="pasta">Pasta e Cereali</option><option value="carne">Carne</option><option value="pesce">Pesce</option>
             <option value="latticini">Latticini e Uova</option><option value="legumi">Legumi</option><option value="dispensa">Dispensa</option>
           </select></div>
-      <div class="col-md-4"><label class="form-label" for="productName">Prodotto</label>
-        <input class="form-control" type="text" id="productName" name="productName" required maxlength="100" autocomplete="off" list="productSuggestions" placeholder="es. Zucchine" data-fa-name>
-        <datalist id="productSuggestions" data-fa-list></datalist></div>
+      <div class="col-md-4 fa-wrap"><label class="form-label" for="productName">Alimento</label>
+        <input class="form-control" type="text" id="productName" name="productName" required maxlength="100" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="productSuggestions" placeholder="Cerca alimento (es. Pasta, Latte...)" data-fa-name>
+        <ul id="productSuggestions" class="fa-menu" role="listbox" aria-label="Suggerimenti alimenti" hidden data-fa-list></ul></div>
       <div class="col-6 col-md-3"><label class="form-label" for="quantity">Quantit&agrave;</label>
         <div class="input-group">
           <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any" placeholder="es. 250" aria-describedby="quantityUnit" data-fa-quantity>
@@ -84,15 +84,25 @@
       <div class="modal-body">
         <div class="mb-3">
           <label class="form-label" for="totalSpent">Totale speso (&euro;)</label>
-          <input class="form-control" type="number" id="totalSpent" name="totalSpent" required min="0" step="0.01">
+          <div class="input-group">
+            <input class="form-control" type="number" id="totalSpent" name="totalSpent" required min="0" step="0.01" data-price-input>
+            <button type="button" class="btn btn-beige" data-calc-open data-calc-target="#totalSpent" aria-label="Apri calcolatrice">&#129518;</button>
+          </div>
+          <div class="mt-2 fw-semibold text-forest" aria-live="polite">Totale stimato: &euro; <span id="estimatedTotal">0.00</span></div>
+          <div class="form-text">Facoltativo: inserisci il prezzo di ogni riga per calcolare il totale stimato.</div>
         </div>
         <c:forEach var="it" items="${shoppingListItems}" varStatus="s">
           <div class="row g-2 align-items-end mb-2">
             <input type="hidden" name="foodId" value="<c:out value='${it.foodId}'/>">
-            <div class="col-12 col-md-4"><span class="fw-semibold">Prodotto #<c:out value="${it.foodId}"/></span></div>
-            <div class="col-6 col-md-4"><label class="form-label small" for="pq${s.index}">Quantit&agrave; acquistata</label>
+            <div class="col-12 col-md-3"><span class="fw-semibold">Prodotto #<c:out value="${it.foodId}"/></span></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="pq${s.index}">Quantit&agrave; acquistata</label>
               <input class="form-control form-control-sm" type="number" id="pq${s.index}" name="purchasedQuantity" required min="0" step="any" value="<c:out value='${it.quantityToBuy}'/>"></div>
-            <div class="col-6 col-md-4"><label class="form-label small" for="ed${s.index}">Scadenza</label>
+            <div class="col-6 col-md-3"><label class="form-label small" for="lp${s.index}">Prezzo riga (&euro;)</label>
+              <div class="input-group input-group-sm">
+                <input class="form-control" type="number" id="lp${s.index}" min="0" step="0.01" data-price-input data-line-price>
+                <button type="button" class="btn btn-beige" data-calc-open data-calc-target="#lp${s.index}" aria-label="Apri calcolatrice">&#129518;</button>
+              </div></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="ed${s.index}">Scadenza</label>
               <input class="form-control form-control-sm" type="date" id="ed${s.index}" name="expirationDate"></div>
           </div>
         </c:forEach>
@@ -105,7 +115,9 @@
   </div>
 </div>
 </c:if>
+<%@ include file="/WEB-INF/views/fragments/calculator-modal.jspf" %>
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-<script src="${ctx}/assets/js/food-autocomplete.js"></script>
+<script src="${ctx}/assets/js/food-autocomplete.js?v=3"></script>
+<script src="${ctx}/assets/js/calculator.js?v=3"></script>
 </body>
 </html>

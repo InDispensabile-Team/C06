@@ -5,7 +5,7 @@
  *   [data-fa-name]      <input type="text"> del nome (resta testo libero; name POST invariato)
  *   [data-fa-quantity]  <input type="number"> della quantita' (placeholder aggiornato in base all'unita')
  *   [data-fa-unit]      suffisso unita' (g / ml / pz) dell'input-group
- *   [data-fa-list]      <datalist> riempita con i suggerimenti
+ *   [data-fa-list]      <ul class="fa-menu" hidden> riempita con i suggerimenti (dropdown custom)
  * Catalogo offline: stessi alimenti di seed.sql + alimenti comuni; nessuna chiamata di rete.
  */
 (function () {
@@ -218,16 +218,42 @@
     if (qty) { qty.placeholder = PLACEHOLDERS[unit] || 'es. 250'; }
   }
 
-  function fillList(box, items) {
+  // Dropdown custom (al posto di <datalist>): evita la sovrapposizione con i suggerimenti Contatti di macOS.
+  function fillList(box, items, onPick) {
     var list = box.querySelector('[data-fa-list]');
     if (!list) { return; }
     list.textContent = '';
     items.forEach(function (f) {
-      var opt = document.createElement('option');
-      opt.value = f.name;
-      opt.label = f.name + ' (' + f.unit + ')';
-      list.appendChild(opt);
+      var li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fa-option';
+      btn.setAttribute('role', 'option');
+      btn.tabIndex = -1;
+      btn.id = list.id + '-opt' + list.children.length;
+      btn.textContent = f.name + ' (' + f.unit + ')';
+      // mousedown: scatta prima del blur dell'input, cosi' la selezione non viene persa
+      btn.addEventListener('mousedown', function (ev) { ev.preventDefault(); onPick(f); });
+      li.appendChild(btn);
+      list.appendChild(li);
     });
+    list.hidden = items.length === 0;
+    setExpanded(box, items.length > 0);
+  }
+
+  function setExpanded(box, open) {
+    var input = box.querySelector('[data-fa-name]');
+    if (input) {
+      input.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open) { input.removeAttribute('aria-activedescendant'); }
+    }
+  }
+
+  function closeList(box) {
+    var list = box.querySelector('[data-fa-list]');
+    if (list) { list.hidden = true; }
+    setExpanded(box, false);
   }
 
   function bind(box) {
@@ -237,16 +263,53 @@
     box.dataset.faBound = '1';
     setUnit(box, DEFAULT_UNIT);
 
+    function pick(f) {
+      nameInput.value = f.name;
+      setUnit(box, f.unit);
+      closeList(box);
+      var qty = box.querySelector('[data-fa-quantity]');
+      if (qty) { qty.focus(); }
+    }
+
+    var active = -1;
+    function highlight(next) {
+      var opts = box.querySelectorAll('.fa-option');
+      if (!opts.length) { return; }
+      active = (next + opts.length) % opts.length;
+      opts.forEach(function (o, i) { o.classList.toggle('active', i === active); });
+      nameInput.setAttribute('aria-activedescendant', opts[active].id);
+      opts[active].scrollIntoView({ block: 'nearest' });
+    }
+
     function refresh() {
+      active = -1;
       var category = categorySelect ? categorySelect.value : 'all';
-      fillList(box, suggest(nameInput.value, category));
+      fillList(box, suggest(nameInput.value, category), pick);
       var exact = findExact(nameInput.value);
       setUnit(box, exact ? exact.unit : DEFAULT_UNIT);
     }
 
     nameInput.addEventListener('input', refresh);
-    nameInput.addEventListener('change', refresh);
-    if (categorySelect) { categorySelect.addEventListener('change', refresh); }
+    nameInput.addEventListener('focus', refresh);
+    nameInput.addEventListener('click', refresh);
+    nameInput.addEventListener('blur', function () { closeList(box); });
+    nameInput.addEventListener('keydown', function (ev) {
+      var open = !box.querySelector('[data-fa-list]').hidden;
+      if (ev.key === 'Escape') { closeList(box); }
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (open) { highlight(active + 1); } else { refresh(); } }
+      if (ev.key === 'ArrowUp' && open) { ev.preventDefault(); highlight(active - 1); }
+      if (ev.key === 'Enter' && open && active > -1) {
+        ev.preventDefault();
+        box.querySelectorAll('.fa-option')[active].dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));
+      }
+    });
+    var menu = box.querySelector('[data-fa-list]');
+    if (menu) { menu.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); }
+    if (categorySelect) {
+      categorySelect.addEventListener('change', function () {
+        if (document.activeElement === nameInput) { refresh(); } else { closeList(box); setUnit(box, (findExact(nameInput.value) || { unit: DEFAULT_UNIT }).unit); }
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {

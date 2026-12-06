@@ -14,6 +14,7 @@ import indispensabile.logic.ShoppingListControl;
 import indispensabile.logic.exception.DataAccessException;
 import indispensabile.logic.exception.ValidationException;
 import indispensabile.model.Meal;
+import indispensabile.model.WeeklyMenu;
 import indispensabile.persistence.InDispensabileDAO;
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.annotation.WebServlet;
@@ -105,9 +106,15 @@ public class MealPlanServlet extends HttpServlet {
         }
         moveFlashToRequest(req, ATTR_FLASH_SUCCESS, ATTR_FLASH_ERROR);
         try {
-            control.getActiveWeeklyMenu(userId).ifPresent(m -> req.setAttribute(ATTR_MENU, m));
+            WeeklyMenu active = control.getActiveWeeklyMenu(userId).orElse(null);
+            if (active != null) {
+                req.setAttribute(ATTR_MENU, active);
+            }
             req.setAttribute(ATTR_DIETS, control.getDietStyleCodes());
-            req.setAttribute(ATTR_CURRENT_DIET, control.getProfileDiet(userId));
+            // preseleziona lo stile del piano attivo; se assente, quello del profilo
+            String menuDiet = active != null ? active.getDietPreference() : null;
+            req.setAttribute(ATTR_CURRENT_DIET,
+                    menuDiet != null && !menuDiet.isBlank() ? menuDiet : control.getProfileDiet(userId));
             req.setAttribute(ATTR_PANTRY_COUNT, control.getPantryItemCount(userId));
         } catch (DataAccessException e) {
             req.setAttribute(ATTR_FLASH_ERROR, ServletSupport.DB_ERROR_MESSAGE);

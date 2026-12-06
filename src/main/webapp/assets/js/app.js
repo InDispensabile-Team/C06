@@ -9,6 +9,16 @@
         });
     });
 
+    // Termini e condizioni: "Ho letto e accetto" spunta la checkbox e chiude la modale
+    document.querySelectorAll('[data-accept-terms]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var box = document.querySelector(btn.getAttribute('data-accept-terms'));
+            if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+            var modalEl = btn.closest('.modal');
+            if (modalEl && window.bootstrap) { window.bootstrap.Modal.getOrCreateInstance(modalEl).hide(); }
+        });
+    });
+
     // Validazione live password (RNF_F_02): input[data-password-rules] + #passwordRules
     var pwd = document.querySelector('[data-password-rules]');
     var rulesBox = document.getElementById('passwordRules');
@@ -31,42 +41,25 @@
         });
     }
 
-    // Onboarding tour (RNF_U_02): attivo se body[data-onboarding="true"]
-    // Unica chiave persistente per tooltip/tour: "1" = completato o gia' superato dall'utente.
-    var ONB_KEY = 'indispensabile_tour_done';
-    var ONB_LEGACY_KEY = 'indispensabile_onboarding_done';
-    function onboardingDone() {
-        try {
-            var ls = window.localStorage;
-            if (ls.getItem(ONB_LEGACY_KEY) === 'true') { ls.setItem(ONB_KEY, '1'); }
-            return ls.getItem(ONB_KEY) === '1';
-        } catch (e) { return false; }
-    }
+    // Onboarding tour (RNF_U_02): attivo solo se body[data-onboarding="true"], valore derivato dal flag DB
+    // user.onboarding_completed dell'utente in sessione. Nessun localStorage: lo stato non e' condiviso tra utenti.
     function persistOnboardingServer() {
         var url = document.body.getAttribute('data-onboarding-url');
         var contextPath = document.body.getAttribute('data-ctx') || '';
         if (!url || !window.fetch) { return; }
         // POST /profile action=completeOnboarding: 204 se AJAX (X-Requested-With); keepalive sopravvive al submit del form
         fetch(contextPath + url, {
-            method: 'POST', keepalive: true,
+            method: 'POST', keepalive: true, credentials: 'same-origin',
             headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
             body: 'action=completeOnboarding'
         }).then(function (r) {
             if (!r.ok && window.console) { console.warn('Onboarding non salvato: HTTP ' + r.status); }
         }).catch(function (e) { if (window.console) { console.warn('Onboarding non salvato', e); } });
     }
-    function markOnboardingDone() {
-        try { window.localStorage.setItem(ONB_KEY, '1'); } catch (e) { /* storage non disponibile */ }
-    }
-    // Prima interazione utile (aggiunta prodotto in dispensa/lista spesa): il tour non deve ricomparire dopo il POST
+    // Prima interazione utile (aggiunta prodotto): il tour non deve ricomparire dopo il POST
     document.querySelectorAll('form[data-food-autocomplete]').forEach(function (f) {
         f.addEventListener('submit', function () {
-            if (document.body.getAttribute('data-onboarding') === 'true' && !onboardingDone()) {
-                markOnboardingDone();
-                persistOnboardingServer();
-            } else {
-                markOnboardingDone();
-            }
+            if (document.body.getAttribute('data-onboarding') === 'true') { persistOnboardingServer(); }
         });
     });
     function startTour() {
@@ -81,7 +74,6 @@
         function finish() {
             steps.forEach(function (s) { s.classList.remove('onb-highlight'); });
             tip.remove();
-            markOnboardingDone();
             persistOnboardingServer();
         }
         function show() {
@@ -111,5 +103,5 @@
         }
         show();
     }
-    if (document.body.getAttribute('data-onboarding') === 'true' && !onboardingDone()) { startTour(); }
+    if (document.body.getAttribute('data-onboarding') === 'true') { startTour(); }
 })();

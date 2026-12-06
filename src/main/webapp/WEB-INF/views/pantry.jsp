@@ -31,9 +31,9 @@
             <option value="pasta">Pasta e Cereali</option><option value="carne">Carne</option><option value="pesce">Pesce</option>
             <option value="latticini">Latticini e Uova</option><option value="legumi">Legumi</option><option value="dispensa">Dispensa</option>
           </select></div>
-      <div class="col-6 col-md-3"><label class="form-label" for="foodName">Alimento</label>
-        <input class="form-control" type="text" id="foodName" name="foodName" required maxlength="100" autocomplete="off" list="foodSuggestions" placeholder="es. Zucchine" data-fa-name>
-        <datalist id="foodSuggestions" data-fa-list></datalist></div>
+      <div class="col-6 col-md-3 fa-wrap"><label class="form-label" for="foodName">Alimento</label>
+        <input class="form-control" type="text" id="foodName" name="foodName" required maxlength="100" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="foodSuggestions" placeholder="Cerca alimento (es. Pasta, Latte...)" data-fa-name>
+        <ul id="foodSuggestions" class="fa-menu" role="listbox" aria-label="Suggerimenti alimenti" hidden data-fa-list></ul></div>
       <div class="col-6 col-md-3"><label class="form-label" for="quantity">Quantit&agrave;</label>
         <div class="input-group">
           <input class="form-control" type="number" id="quantity" name="quantity" required min="0.01" step="any" placeholder="es. 250" aria-describedby="quantityUnit" data-fa-quantity>
@@ -84,6 +84,6 @@
   </section>
 </main>
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
-<script src="${ctx}/assets/js/food-autocomplete.js"></script>
+<script src="${ctx}/assets/js/food-autocomplete.js?v=3"></script>
 </body>
 </html>
