@@ -1,6 +1,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- Parametri: activeNav (home|pantry|economic|shopping|meal) impostato dalla pagina via c:set; attributi opzionali: username, shoppingCount, hasExpiring --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:set var="aboutEnabled" value="${true}" scope="page"/>
 <header class="app-header">
   <nav class="navbar navbar-expand-lg container py-2">
     <a class="navbar-brand d-flex align-items-center gap-2" href="${ctx}/home">
@@ -12,6 +13,10 @@
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
       <a class="nav-home text-decoration-none ms-lg-2 ${activeNav == 'home' ? 'active' : ''}" href="${ctx}/home">&#8962; Home</a>
+      <button type="button" class="nav-about ms-lg-2 my-2 my-lg-0" data-bs-toggle="modal" data-bs-target="#aboutUsModal" aria-label="Informazioni su InDispensabile e Team C06">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5"/><circle cx="8" cy="5" r=".6" fill="currentColor" stroke="none"/></svg>
+        <span>Chi siamo</span>
+      </button>
       <ul class="navbar-nav nav-pill-bar mx-lg-auto my-2 my-lg-0">
         <li class="nav-item"><a class="nav-link ${activeNav == 'pantry' ? 'active' : ''}" href="${ctx}/pantry">Dispensa</a></li>
         <li class="nav-item"><a class="nav-link ${activeNav == 'economic' ? 'active' : ''}" href="${ctx}/economic">Dashboard</a></li>

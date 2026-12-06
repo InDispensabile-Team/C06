@@ -1,0 +1,37 @@
+<div class="modal fade" id="calcModal" tabindex="-1" aria-labelledby="calcModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 text-forest fw-bold" id="calcModalLabel">Calcolatrice Rapida</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+      </div>
+      <div class="modal-body">
+        <output id="calcDisplay" class="calc-display form-control text-end mb-2" aria-live="polite">0</output>
+        <div class="calc-grid">
+          <button type="button" class="btn btn-beige" data-calc-key="C" aria-label="Azzera">C</button>
+          <button type="button" class="btn btn-beige" data-calc-key="back" aria-label="Cancella ultimo carattere">&#9003;</button>
+          <button type="button" class="btn btn-beige" data-calc-key="&divide;" aria-label="Dividi">&divide;</button>
+          <button type="button" class="btn btn-beige" data-calc-key="&times;" aria-label="Moltiplica">&times;</button>
+          <button type="button" class="btn btn-light" data-calc-key="7">7</button>
+          <button type="button" class="btn btn-light" data-calc-key="8">8</button>
+          <button type="button" class="btn btn-light" data-calc-key="9">9</button>
+          <button type="button" class="btn btn-beige" data-calc-key="-" aria-label="Meno">-</button>
+          <button type="button" class="btn btn-light" data-calc-key="4">4</button>
+          <button type="button" class="btn btn-light" data-calc-key="5">5</button>
+          <button type="button" class="btn btn-light" data-calc-key="6">6</button>
+          <button type="button" class="btn btn-beige" data-calc-key="+" aria-label="Pi&ugrave;">+</button>
+          <button type="button" class="btn btn-light" data-calc-key="1">1</button>
+          <button type="button" class="btn btn-light" data-calc-key="2">2</button>
+          <button type="button" class="btn btn-light" data-calc-key="3">3</button>
+          <button type="button" class="btn btn-olive calc-equals" data-calc-key="=" aria-label="Uguale">=</button>
+          <button type="button" class="btn btn-light calc-zero" data-calc-key="0">0</button>
+          <button type="button" class="btn btn-light" data-calc-key="." aria-label="Punto decimale">.</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-beige" data-bs-dismiss="modal">Chiudi</button>
+        <button type="button" class="btn btn-forest" id="calcUse">Usa importo</button>
+      </div>
+    </div>
+  </div>
+</div>

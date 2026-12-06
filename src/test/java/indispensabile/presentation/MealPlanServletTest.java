@@ -78,9 +78,10 @@ class MealPlanServletTest {
     void getForwardsWithMenuAndDiets() throws Exception {
         authenticated();
         WeeklyMenu menu = new WeeklyMenu();
+        menu.setDietPreference("VEGAN");
         when(control.getActiveWeeklyMenu(USER)).thenReturn(Optional.of(menu));
         when(control.getDietStyleCodes()).thenReturn(List.of("OMNIVORE", "VEGAN"));
-        when(control.getProfileDiet(USER)).thenReturn("VEGAN");
+        when(control.getProfileDiet(USER)).thenReturn("OMNIVORE");
         when(control.getPantryItemCount(USER)).thenReturn(1);
         RequestDispatcher rd = mock(RequestDispatcher.class);
         when(req.getRequestDispatcher(MealPlanServlet.VIEW)).thenReturn(rd);
@@ -90,6 +91,30 @@ class MealPlanServletTest {
         verify(req).setAttribute(MealPlanServlet.ATTR_CURRENT_DIET, "VEGAN");
         verify(req).setAttribute(MealPlanServlet.ATTR_PANTRY_COUNT, 1);
         verify(rd).forward(req, resp);
+    }
+
+    @Test
+    void getPreselectsDietOfActiveMenuOverProfile() throws Exception {
+        authenticated();
+        WeeklyMenu menu = new WeeklyMenu();
+        menu.setDietPreference("VEGAN");
+        when(control.getActiveWeeklyMenu(USER)).thenReturn(Optional.of(menu));
+        when(control.getDietStyleCodes()).thenReturn(List.of("OMNIVORE", "VEGAN"));
+        when(control.getProfileDiet(USER)).thenReturn("OMNIVORE");
+        when(req.getRequestDispatcher(MealPlanServlet.VIEW)).thenReturn(mock(RequestDispatcher.class));
+        servlet.doGet(req, resp);
+        verify(req).setAttribute(MealPlanServlet.ATTR_CURRENT_DIET, "VEGAN");
+    }
+
+    @Test
+    void getFallsBackToProfileDietWithoutActiveMenu() {
+        authenticated();
+        when(control.getActiveWeeklyMenu(USER)).thenReturn(Optional.empty());
+        when(control.getDietStyleCodes()).thenReturn(List.of("OMNIVORE", "VEGAN"));
+        when(control.getProfileDiet(USER)).thenReturn("VEGAN");
+        when(req.getRequestDispatcher(MealPlanServlet.VIEW)).thenReturn(mock(RequestDispatcher.class));
+        servlet.doGet(req, resp);
+        verify(req).setAttribute(MealPlanServlet.ATTR_CURRENT_DIET, "VEGAN");
     }
 
     @Test

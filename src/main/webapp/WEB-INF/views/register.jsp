@@ -27,14 +27,41 @@
         <div class="mb-3"><label class="form-label" for="confirmPassword">Conferma password</label>
           <div class="input-group"><input class="form-control" type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
           <button class="btn btn-beige" type="button" data-toggle-password="#confirmPassword" aria-label="Mostra/nascondi password">&#128065;</button></div></div>
-        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="gdpr" name="gdpr" value="true" required>
-          <label class="form-check-label" for="gdpr">Accetto i Termini e Condizioni e la Privacy Policy</label></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="gdpr" name="gdpr" value="true" required aria-describedby="termsLink">
+          <label class="form-check-label" for="gdpr">Accetto i</label>
+          <button type="button" id="termsLink" class="btn btn-link p-0 align-baseline text-forest" data-bs-toggle="modal" data-bs-target="#termsModal">Termini di Servizio e Informativa Privacy</button></div>
         <button class="btn btn-forest w-100 py-2" type="submit">Registrati</button>
       </form>
       <p class="text-center mt-3 mb-0 small">Hai gi&agrave; un account? <a href="${ctx}/login" class="text-forest">Accedi</a></p>
     </div>
   </div>
 </div></div>
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 text-forest fw-bold" id="termsModalLabel">Termini di Servizio e Informativa Privacy</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+      </div>
+      <div class="modal-body">
+        <h3 class="h6 fw-bold">1. Finalit&agrave; del servizio</h3>
+        <p>InDispensabile &egrave; un'applicazione accademica sviluppata dal Team C06 dell'Universit&agrave; degli Studi di Salerno.</p>
+        <h3 class="h6 fw-bold">2. Trattamento dei dati e privacy</h3>
+        <p>Email, preferenze alimentari, dispensa e movimenti di spesa sono utilizzati esclusivamente per le funzionalit&agrave; dell'app.
+          Le password sono salvate con hashing sicuro BCrypt e nessun dato viene ceduto a terzi.</p>
+        <h3 class="h6 fw-bold">3. Piano Alimentare IA e Allergeni</h3>
+        <p>I suggerimenti generati dal motore IA hanno scopo informativo e anti-spreco e non costituiscono parere medico o nutrizionale.
+          In presenza di allergie o intolleranze l'utente &egrave; tenuto a verificare sempre gli ingredienti reali dei prodotti.</p>
+        <h3 class="h6 fw-bold">4. Sicurezza dell'account</h3>
+        <p class="mb-0">L'utente &egrave; responsabile delle proprie credenziali; il sistema applica una protezione automatica contro accessi non autorizzati ripetuti.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-beige" data-bs-dismiss="modal">Chiudi</button>
+        <button type="button" class="btn btn-forest" id="acceptTerms" data-accept-terms="#gdpr">Ho letto e accetto</button>
+      </div>
+    </div>
+  </div>
+</div>
 <%@ include file="/WEB-INF/views/fragments/footer.jspf" %>
 </body>
 </html>

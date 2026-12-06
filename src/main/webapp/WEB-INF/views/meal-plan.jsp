@@ -18,7 +18,7 @@
   <div id="mealPlanRoot">
     <div id="mealPlanFlash" aria-live="polite">
       <c:if test="${not empty mealPlanSuccess}"><div class="alert alert-ind-success" role="status"><c:out value="${mealPlanSuccess}"/></div></c:if>
-      <c:if test="${not empty mealPlanError}"><div class="alert alert-ind-error" role="alert"><c:out value="${mealPlanError}"/></div></c:if>
+      <c:if test="${not empty mealPlanError}"><div class="alert alert-ind-error" role="alert"><c:out value="${mealPlanError}"/><c:if test="${mealPlanError == 'Impossibile recuperare gli ingredienti: verificare la dispensa'}"> <a href="${ctx}/shopping-list" class="alert-link">Vai alla Lista della Spesa</a></c:if></div></c:if>
     </div>
 
     <section class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">

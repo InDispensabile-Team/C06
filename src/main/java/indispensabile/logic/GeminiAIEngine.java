@@ -232,6 +232,9 @@ public class GeminiAIEngine implements AIEngine {
                 .append(avoid.isEmpty() ? "nessuno" : String.join(", ", avoid)).append(".\n");
         String ex = clean(exclusions);
         sb.append("Esclusioni temporanee da evitare: ").append(ex.isEmpty() ? "nessuna" : ex).append(".\n");
+        sb.append("Gli ingredienti dei piatti devono corrispondere ESATTAMENTE agli alimenti della dispensa elencati "
+                + "sopra: usa solo i loro foodId e, nei titoli e nei passaggi, esattamente i loro nomi, senza sinonimi "
+                + "o ingredienti non presenti.\n");
         sb.append("Regole: titoli naturali in italiano (es. \"Spaghetti con tonno e zucchine\"); calorie realistiche "
                 + "per porzione singola; ingredients = array di {foodId, quantity} con dosi realistiche per una "
                 + "persona, nell'unita' indicata e mai oltre la quantita' disponibile; steps = 5-6 passaggi molto dettagliati e "
