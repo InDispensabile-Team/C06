@@ -1,0 +1,42 @@
+<div class="modal fade about-modal" id="aboutUsModal" tabindex="-1" aria-labelledby="aboutUsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <h2 class="modal-title h4 fw-bold mb-0" id="aboutUsModalLabel"><span class="brand-word"><span class="brand-in">In</span>Dispensabile</span></h2>
+          <span class="pill pill-mint">Team C06 &middot; v1.0.0</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+      </div>
+      <div class="modal-body">
+        <p class="about-tagline mb-3">Meno sprechi, zero improvvisazione, pi&ugrave; valore in ogni spesa.</p>
+        <p class="mb-4">
+          Ogni settimana cibo ancora buono finisce dimenticato in fondo al frigo per un motivo semplice: compriamo senza memoria
+          di ci&ograve; che abbiamo gi&agrave; in casa. <strong>InDispensabile</strong> trasforma la dispensa domestica in un ciclo
+          intelligente e anti-spreco: tiene sotto controllo le scadenze in tempo reale, lascia che l'Intelligenza Artificiale trasformi
+          gli ingredienti disponibili in un menu settimanale calibrato sulle tue allergie e sul tuo stile alimentare, rigenera
+          automaticamente la lista della spesa quando un prodotto si esaurisce e traduce ogni scelta consapevole in risparmio misurabile.
+        </p>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4"><div class="about-pillar">
+            <h3 class="h6 fw-bold text-forest">Dispensa Attiva</h3>
+            <p class="small mb-0">Tracciamento giacenze e avvisi prioritari sulle scadenze.</p></div></div>
+          <div class="col-md-4"><div class="about-pillar">
+            <h3 class="h6 fw-bold text-forest">Menu IA su Misura</h3>
+            <p class="small mb-0">Ricette settimanali sicure per allergeni e preferenze.</p></div></div>
+          <div class="col-md-4"><div class="about-pillar">
+            <h3 class="h6 fw-bold text-forest">Ciclo Spesa &amp; Risparmio</h3>
+            <p class="small mb-0">Rifornimento automatico e bilancio Salva-Euro.</p></div></div>
+        </div>
+        <h3 class="h6 text-uppercase fw-bold text-forest">Project Managers</h3>
+        <p class="mb-3"><span class="about-chip about-chip-pm">Michele Cillo</span><span class="about-chip about-chip-pm">Salvatore De Feo</span></p>
+        <h3 class="h6 text-uppercase fw-bold text-forest">Development &amp; QA Team</h3>
+        <p class="mb-0"><span class="about-chip">Mattia Della Sala</span><span class="about-chip">Walter Della Sala</span><span class="about-chip">Mario Ionel</span><span class="about-chip">Massimo Korovskyy</span><span class="about-chip">Francesco Maione</span><span class="about-chip">Massimo Merola</span></p>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <small class="text-muted-soft">Corso di Gestione dei Progetti Software &mdash; Laurea Magistrale in Informatica &middot; Universit&agrave; degli Studi di Salerno</small>
+        <button type="button" class="btn btn-forest" data-bs-dismiss="modal">Chiudi</button>
+      </div>
+    </div>
+  </div>
+</div>

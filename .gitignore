@@ -1,17 +1,29 @@
+# Maven & Java
 target/
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
-# https://maven.apache.org/tools/wrapper/#Usage_with_or_without_Binary_JAR
-.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.log
 
-# Eclipse m2e generated files
-# Eclipse Core
-.project
-# JDT-specific (Eclipse Java Development Tools)
+# Configurazioni locali e segreti (OBBLIGATORIO per GitGuardian)
+.env
+.env.*
+src/main/resources/config.properties
+
+# Database locale H2 (ogni dev ha la propria copia generata in automatico)
+data/*.mv.db
+data/*.trace.db
+data/*.lock.db
+
+# IDE (VS Code, IntelliJ, Eclipse)
+.vscode/
+.idea/
+*.iml
 .classpath
+.project
+.settings/
+
+# Sistema Operativo
+.DS_Store
+Thumbs.db
