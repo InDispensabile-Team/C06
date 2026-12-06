@@ -48,6 +48,12 @@ public class AIPlanningFacade {
     public static final String ALLERGEN_MESSAGE =
             "Impossibile generare un piano privo dei tuoi allergeni: riprovare o modificare le esclusioni";
 
+    /** Numero minimo di alimenti disponibili in dispensa per generare il piano. */
+    public static final int MIN_PANTRY_ITEMS = 2;
+    /** Messaggio se la dispensa contiene meno di {@link #MIN_PANTRY_ITEMS} alimenti. */
+    public static final String NOT_ENOUGH_PANTRY_MESSAGE =
+            "Aggiungi almeno 2 alimenti in dispensa prima di generare il piano alimentare.";
+
     private static final int PRIORITY_DAYS = 3;
     private static final int PLAN_DAYS = 7;
 
@@ -179,6 +185,31 @@ public class AIPlanningFacade {
         return authProfileControl.getDietStyleCodes();
     }
 
+    /**
+     * Stile alimentare salvato nel profilo (null se non impostato).
+     *
+     * @pre userId > 0
+     * @post nessuna modifica
+     * @throws ValidationException se l'utente non esiste
+     * @throws DataAccessException se errore DB
+     */
+    public String getProfileDiet(int userId) {
+        User profile = loadProfile(userId);
+        return profile == null ? null : profile.getDietPreference();
+    }
+
+    /**
+     * Numero di alimenti utilizzabili in dispensa (quantita' > 0, non scaduti).
+     *
+     * @pre userId > 0
+     * @post nessuna modifica
+     * @throws ValidationException se userId <= 0
+     * @throws DataAccessException se errore DB
+     */
+    public int countAvailablePantryItems(int userId) {
+        return pantryControl.getAvailableStock(userId).size();
+    }
+
     private User loadProfile(int userId) {
         try {
             return authProfileControl.getDietaryProfile(userId);
@@ -200,6 +231,9 @@ public class AIPlanningFacade {
 
     private WeeklyMenu doGenerate(int userId, String diet, String exclusions) {
         List<PantryItem> pantry = pantryControl.getAvailableStock(userId);
+        if (pantry.size() < MIN_PANTRY_ITEMS) {
+            throw new ValidationException(NOT_ENOUGH_PANTRY_MESSAGE);
+        }
         List<Allergen> allergens = authProfileControl.getUserAllergens(userId);
         List<String> forbidden = FoodRestrictions.tokens(allergens, exclusions);
         Map<Integer, String> foodNames = new HashMap<>();

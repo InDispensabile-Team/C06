@@ -102,7 +102,10 @@ class AIPlanningFacadeTest {
         PantryItem p = new PantryItem(10, TODAY.plusDays(1), 7, 1);
         p.setId(100);
         p.setFood(food(1, "Pasta"));
-        pantry = List.of(p);
+        PantryItem p2 = new PantryItem(5, TODAY.plusDays(30), 7, 2);
+        p2.setId(101);
+        p2.setFood(food(2, "Latte"));
+        pantry = List.of(p, p2);
         when(auth.isValidDietStyle("OMNIVORE")).thenReturn(true);
         when(pantryControl.getAvailableStock(7)).thenReturn(pantry);
         when(auth.getUserAllergens(7)).thenReturn(List.of(new Allergen("Arachidi", 7)));
@@ -272,5 +275,40 @@ class AIPlanningFacadeTest {
         CompletableFuture<WeeklyMenu> f = facade.generateWeeklyPlan(0, "OMNIVORE", null);
         CompletionException e = assertThrows(CompletionException.class, f::join);
         assertInstanceOf(ValidationException.class, e.getCause());
+    }
+
+    // Category Partition dispensa: 0 alimenti | 1 alimento (sotto soglia) | 2 alimenti = boundary (accettato)
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void pantryBelowMinimumBlocksGenerationWithoutSaving(int size) {
+        when(pantryControl.getAvailableStock(7)).thenReturn(pantry.subList(0, size));
+        Throwable t = failure(facade.generateWeeklyPlan(7, "OMNIVORE", null));
+        assertInstanceOf(ValidationException.class, t);
+        assertEquals(AIPlanningFacade.NOT_ENOUGH_PANTRY_MESSAGE, t.getMessage());
+        verify(engine, never()).generateWeeklyMeals(any(), any(), any(), any());
+        verify(dao, never()).saveWeeklyMenu(any(), anyList());
+    }
+
+    @Test
+    void pantryAtMinimumBoundaryAllowsGeneration() throws Exception {
+        assertEquals(2, AIPlanningFacade.MIN_PANTRY_ITEMS);
+        when(engine.generateWeeklyMeals(eq("OMNIVORE"), eq(pantry), anyList(), isNull()))
+                .thenReturn(plan(food(1, "Pasta")));
+        assertEquals(14, get(facade.generateWeeklyPlan(7, "OMNIVORE", null)).getMeals().size());
+    }
+
+    @Test
+    void countAvailablePantryItemsDelegatesToPantryControl() {
+        assertEquals(2, facade.countAvailablePantryItems(7));
+    }
+
+    @Test
+    void getProfileDietReturnsSavedDietOrNull() {
+        indispensabile.model.User u = org.mockito.Mockito.mock(indispensabile.model.User.class);
+        when(u.getDietPreference()).thenReturn("VEGAN");
+        when(auth.getDietaryProfile(7)).thenReturn(u);
+        assertEquals("VEGAN", facade.getProfileDiet(7));
+        when(auth.getDietaryProfile(7)).thenReturn(null);
+        org.junit.jupiter.api.Assertions.assertNull(facade.getProfileDiet(7));
     }
 }

@@ -297,4 +297,14 @@ class MealPlanControlTest {
         // il mock del DAO non converte SQLException: il vero DAO la trasforma in DataAccessException
         assertThrows(SQLException.class, () -> control.recordMealConsumption(USER, ref(5)));
     }
+
+    @Test
+    void profileDietAndPantryCountDelegateToFacade() {
+        when(facade.getProfileDiet(USER)).thenReturn("VEGAN");
+        when(facade.countAvailablePantryItems(USER)).thenReturn(3);
+        assertEquals("VEGAN", control.getProfileDiet(USER));
+        assertEquals(3, control.getPantryItemCount(USER));
+        assertThrows(ValidationException.class, () -> control.getProfileDiet(0));
+        assertThrows(ValidationException.class, () -> control.getPantryItemCount(0));
+    }
 }

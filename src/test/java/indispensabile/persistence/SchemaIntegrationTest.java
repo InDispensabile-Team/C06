@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SchemaIntegrationTest {
 
     /** Alimenti presenti in seed.sql (catalogo base + estensione cucina italiana). */
-    private static final long SEED_FOOD_COUNT = 281L;
+    private static final long SEED_FOOD_COUNT = 314L;
 
     private static final List<String> TABLES = List.of("user", "allergen", "balance", "food", "pantry_item",
             "shopping_list", "shopping_list_item", "expense_record", "weekly_menu", "weekly_menu_pantry",

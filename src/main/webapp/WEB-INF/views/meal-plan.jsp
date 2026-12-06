@@ -35,12 +35,19 @@
 
     <section class="card-soft p-4 mb-4">
       <h2 class="h5 text-forest fw-bold">Genera il piano settimanale</h2>
+      <c:set var="pantryTooSmall" value="${not empty pantryCount and pantryCount < 2}"/>
+      <c:if test="${pantryTooSmall}">
+        <div class="alert alert-ind-error" role="alert" id="pantryWarning">
+          Aggiungi almeno 2 alimenti in dispensa prima di generare il piano alimentare.
+          <a href="${ctx}/pantry" class="alert-link">Vai alla Dispensa</a>
+        </div>
+      </c:if>
       <form id="generateForm" method="post" action="${ctx}/meal-plan/generate" class="row g-3 align-items-end">
         <div class="col-md-4">
           <label for="dietPreference" class="form-label">Stile alimentare</label>
           <select id="dietPreference" name="dietPreference" class="form-select">
             <c:forEach var="diet" items="${dietStyles}">
-              <option value="<c:out value='${diet}'/>"><c:out value="${diet}"/></option>
+              <option value="<c:out value='${diet}'/>"<c:if test="${not empty currentDiet and diet == currentDiet}"> selected</c:if>><c:out value="${diet}"/></option>
             </c:forEach>
           </select>
         </div>
@@ -49,7 +56,7 @@
           <input id="temporaryExclusions" name="temporaryExclusions" type="text" maxlength="200" class="form-control" placeholder="es. funghi, tonno">
         </div>
         <div class="col-md-3 d-grid">
-          <button id="generateBtn" type="submit" class="btn btn-forest">
+          <button id="generateBtn" type="submit" class="btn btn-forest"<c:if test="${pantryTooSmall}"> disabled aria-disabled="true"</c:if>>
             <span class="spinner-border spinner-border-sm spinner-ai me-2" role="status" aria-hidden="true" id="generateSpinner"></span>
             <span id="generateLabel">Genera Piano IA</span>
           </button>

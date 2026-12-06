@@ -66,7 +66,9 @@ class AIPlanningFacadeProfileFallbackTest {
         for (String d : List.of("OMNIVORE", "VEGAN", "KETO")) {
             when(auth.isValidDietStyle(d)).thenReturn(true);
         }
-        when(pantryControl.getAvailableStock(7)).thenReturn(List.of());
+        when(pantryControl.getAvailableStock(7)).thenReturn(List.of(
+                new PantryItem(10, java.time.LocalDate.of(2026, 1, 10), 7, 1),
+                new PantryItem(10, java.time.LocalDate.of(2026, 1, 10), 7, 2)));
         when(auth.getUserAllergens(7)).thenReturn(List.of());
     }
 

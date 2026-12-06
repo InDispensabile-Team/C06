@@ -129,7 +129,10 @@ class GenerazionePianoAlimentareCPTest {
         PantryItem chicken = new PantryItem(400.0, TODAY.plusDays(1), USER, 1);
         chicken.setId(100);
         chicken.setFood(food(1, "Riso basmati"));
-        pantry = List.of(chicken);
+        PantryItem second = new PantryItem(200.0, TODAY.plusDays(20), USER, 3);
+        second.setId(101);
+        second.setFood(food(3, "Passata di pomodoro"));
+        pantry = List.of(chicken, second);
         when(auth.isValidDietStyle(DIET)).thenReturn(true);
         when(auth.isValidDietStyle("")).thenReturn(false);
         when(pantryControl.getAvailableStock(USER)).thenReturn(pantry);

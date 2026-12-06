@@ -45,6 +45,8 @@ public class MealPlanServlet extends HttpServlet {
     static final String ATTR_FLASH_ERROR = "mealPlanError";
     static final String ATTR_MENU = "weeklyMenu";
     static final String ATTR_DIETS = "dietStyles";
+    static final String ATTR_CURRENT_DIET = "currentDiet";
+    static final String ATTR_PANTRY_COUNT = "pantryCount";
     static final String DOSE_PREFIX = "dose_";
     static final String GENERATE_ERROR_MESSAGE = "Errore durante la generazione del piano: riprovare";
     /** Timeout del contesto asincrono (ms): leggermente sopra il timeout della Facade (29s). */
@@ -105,6 +107,8 @@ public class MealPlanServlet extends HttpServlet {
         try {
             control.getActiveWeeklyMenu(userId).ifPresent(m -> req.setAttribute(ATTR_MENU, m));
             req.setAttribute(ATTR_DIETS, control.getDietStyleCodes());
+            req.setAttribute(ATTR_CURRENT_DIET, control.getProfileDiet(userId));
+            req.setAttribute(ATTR_PANTRY_COUNT, control.getPantryItemCount(userId));
         } catch (DataAccessException e) {
             req.setAttribute(ATTR_FLASH_ERROR, ServletSupport.DB_ERROR_MESSAGE);
         } catch (ValidationException e) {
